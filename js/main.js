@@ -1,11 +1,11 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { Avatar, ITEMS, cleanLook, preload, DEFAULT_LOOK, OUTFITS, SEXES, HAIRS, HAIRS_OF, COATS_OF, BOTTOMS_OF, BOTTOM_COLORS, INNER_COLORS, SCARF_COLORS, HATS, GLASSES, HAIR_COLORS, TOP_COLORS } from './avatar.js?v=c7f5c4dd';
-import { createWorld, groundH, PLACES, RISE, SUN_AZ, sunDir } from './world.js?v=c7f5c4dd';
-import { createFireworks, textPoints } from './fireworks.js?v=c7f5c4dd';
-import { faceFromPhoto, prepare, FaceError, clamp } from './face.js?v=c7f5c4dd';
-import { Sound } from './audio.js?v=c7f5c4dd';
-import { SkyScreen, SONG_START } from './screen.js?v=c7f5c4dd';
-import { Net } from './net.js?v=c7f5c4dd';
+import { Avatar, ITEMS, cleanLook, preload, DEFAULT_LOOK, OUTFITS, SEXES, HAIRS, HAIRS_OF, COATS_OF, BOTTOMS_OF, BOTTOM_COLORS, INNER_COLORS, SCARF_COLORS, HATS, GLASSES, HAIR_COLORS, TOP_COLORS } from './avatar.js?v=252c16ec';
+import { createWorld, groundH, PLACES, RISE, SUN_AZ, sunDir } from './world.js?v=252c16ec';
+import { createFireworks, textPoints } from './fireworks.js?v=252c16ec';
+import { faceFromPhoto, prepare, FaceError, clamp } from './face.js?v=252c16ec';
+import { Sound } from './audio.js?v=252c16ec';
+import { SkyScreen, SONG_START } from './screen.js?v=252c16ec';
+import { Net } from './net.js?v=252c16ec';
 
 const $ = id => document.getElementById(id), body = document.body, KST = 9 * 3600e3, TAU = Math.PI * 2;
 const store = { get(k) { try { return localStorage.getItem('newyear.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('newyear.' + k, v); } catch { /* private mode or full */ } } };
@@ -46,10 +46,13 @@ function setTarget(t, isRehearsal) { target = t; rehearsal = isRehearsal; const 
 { const now = Date.now(), y = new Date(now + KST).getUTCFullYear(), ny = Date.UTC(y, 0, 1) - KST; setTarget(now - ny < 7 * 86400e3 ? ny : Date.UTC(y + 1, 0, 1) - KST, false); }
 const two = n => String(n).padStart(2, '0');
 // ---------- the song on the sky (screen.js)
-const song = new SkyScreen(scene, { onReady: asked => { if (asked) toast(since() < SONG_START ? '노래가 준비됐어요. 자정 직전에 하늘에서 시작해요' : '이제 노래가 들려요'); }, onAsk: v => { if (v === 'quiet') { $('mute').textContent = '노래 켜기'; return; } body.classList.toggle('asking', !!v); } }); song.clock = since;
-$('song-skip').onclick = () => song.skip();
+const song = new SkyScreen(scene, { onReady: asked => { if (asked) toast(since() < SONG_START ? '노래가 준비됐어요. 자정 직전에 하늘에서 시작해요' : '이제 노래가 들려요'); }, onAsk: v => { if (v === 'quiet') { $('mute').textContent = '노래 켜기'; return; } body.classList.toggle('asking', !!v); if (v) { const [h, p, b] = v === 'advert' ? ['유튜브 광고가 먼저 나와요', '끝나거나 건너뛰면 자정에 틀 노래 준비가 끝나요.', '창 닫기'] : ['자정에 틀 노래 준비', '영상을 한 번 눌러 주세요. 소리가 나면 준비가 끝나요.', '소리 없이 보기']; $('ask-title').textContent = h; $('ask-text').textContent = p; $('song-skip').textContent = b; } } }); song.clock = since;
+$('song-skip').onclick = () => song.hush();
+// One tap looks up at the sky where the fireworks and the song are, another one looks ahead again.
+const lookingUp = () => (camAim ? camAim.pitch : cam.pitch) < -0.2;
+$('sky').onclick = () => { sound.start(); camAim = lookingUp() ? { yaw: cam.yaw, pitch: 0.13, dist: cam.dist, t: 0 } : { yaw: dawnP > 0.3 ? -SUN_AZ : 0, pitch: dawnP > 0.3 ? -0.24 : W < H ? -0.5 : -0.38, dist: cam.dist, t: 0 }; };
 const showFrom = () => song.ready ? SONG_START - 2 : -11; let hung = null; // when the two begin to look up; where the projector stands
-function songFrame(dt, now) { if (!entered) return; const s = since(); if (s > -7200 && s < 270) song.load(); song.tick(s); sound.duck(song.on && song.sound && !song.silent); if (song.k === 0 && !song.running) return;
+function songFrame(dt, now) { if (!entered) return; const l = lookingUp() ? '앞 보기' : '하늘 보기'; if ($('sky').textContent !== l) $('sky').textContent = l; const s = since(); if (s > -7200 && s < 270) song.load(); song.tick(s); sound.duck(song.on && song.sound && !song.silent); if (song.k === 0 && !song.running) return;
   const c = together() && gap() < 4.5 ? { x: (me.x + peer.x) / 2, z: (me.z + peer.z) / 2 } : { x: me.x, z: me.z }, key = [me.place, W, H].join(), far = hung ? Math.hypot(hung.x - c.x, hung.z - c.z) : 99; song.moving = !!hung && (hung.key !== key || far > 9 || (cine && s < -9 && far > 0.6)); if (hung && !(song.moving && song.k === 0)) return; song.moving = false; hung = { ...c, key };
   const n = W < H, a = new THREE.Vector3(), b = new THREE.Vector3(); skyShot(a, b, c.x, c.z, 0); world.place.cam?.(a); song.hang(c, a, b, W, H, camera.fov, groundH, $(n ? 'clock' : 'corner').getBoundingClientRect().bottom + (n ? 6 : 10), n, world.place.inside); }
 
@@ -86,7 +89,7 @@ const fitW = () => 2 * 70 * Math.tan(camera.fov * Math.PI / 360) * camera.aspect
 function runShow() {
   const s = since(); if (s < -1.5) return;
   if (!show) { const names = peer ? (id < peer.id ? [myName(), peer.name] : [peer.name, myName()]).join(' ♥ ') : null; show = works.show(year, names); showAt = 0; while (showAt < show.length && show[showAt].at < s - 1) showAt++; }
-  while (showAt < show.length && show[showAt].at - 1.25 <= s) { const e = show[showAt++], late = s - (e.at - 1.25); const inn = world.place.inside, t = e.kind === 'text', c = together() ? { x: (me.x + peer.x) / 2, z: (me.z + peer.z) / 2 } : me; /* the show follows the two, so it is centred from the beach, the pier or the hill */ works.launch({ ...e, x: e.x + c.x, z: e.z + clamp(c.z - 5, -32, 8), ...(inn ? { z: e.z } : {}), ...(inn ? { x: e.x * 0.45, y: t ? 14.5 : 7 + e.y * 0.36, scale: e.scale * (t ? 1 : 0.8) } : {}), seed: showAt + 1, late: clamp(late, 0, 2), maxW: inn ? Math.min(24, fitW() * 0.8) : fitW() }); if (e.kind !== 'text' && showAt % 4 === 0) sound.whistle(); }
+  while (showAt < show.length && show[showAt].at - 1.25 <= s) { const e = show[showAt++], late = s - (e.at - 1.25); const inn = world.place.inside, t = e.kind === 'text', c = together() ? { x: (me.x + peer.x) / 2, z: (me.z + peer.z) / 2 } : me; /* the show follows the two, so it is centred from the beach, the pier or the hill */ works.launch({ ...e, x: e.x + c.x, z: e.z + clamp(c.z - 5, -32, 8), ...(inn ? { z: e.z } : {}), ...(inn ? { x: e.x * 0.45, y: t ? 14.5 : 7 + e.y * 0.36, scale: e.scale * (t ? 1 : 0.8) } : {}), seed: showAt + 1, late: clamp(late, 0, 2), ...(t && !inn && W < H && song.on && hung ? { top: song.under(e.z + clamp(c.z - 5, -32, 8)) } : {}), maxW: inn ? Math.min(24, fitW() * 0.8) : fitW() }); if (e.kind !== 'text' && showAt % 4 === 0) sound.whistle(); }
 }
 
 // ---------- input
@@ -104,7 +107,7 @@ canvas.addEventListener('pointermove', e => {
   if (looks.size === 2) { const [a, b] = [...looks.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) cam.dist = clamp(cam.dist * pinch / d, 1.7, 10); pinch = d; return; }
   if (body.classList.contains('dressing')) { me.r += dx * 0.011; return; }
   if (scoping) { scoping.yaw += dx * 0.0011; scoping.pitch = clamp(scoping.pitch + dy * 0.0011, -0.25, 1.2); return; }
-  cam.yaw -= dx * 0.0062; cam.pitch = clamp(cam.pitch + dy * 0.0048, -0.42, 1.25); camTouched = performance.now(); if (Math.hypot(dx, dy) > 2) { camAim = null; if (cine) cineOff = true; if (dawnCine) dawnStill = true; } });
+  cam.yaw -= dx * 0.0062; cam.pitch = clamp(cam.pitch + dy * (cam.pitch < 0.1 ? 0.0066 : 0.0052), -1.1, 1.25); camTouched = performance.now(); if (Math.hypot(dx, dy) > 2) { camAim = null; if (cine) cineOff = true; if (dawnCine) dawnStill = true; } });
 const up = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; knob.style.display = 'none'; } looks.delete(e.pointerId); pinch = 0; };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
 canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.0011), 1.7, 10); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
@@ -229,7 +232,7 @@ $('chat').addEventListener('submit', e => { e.preventDefault(); const i = $('cha
 $('chat-text').addEventListener('keydown', e => { if (e.key === 'Enter' && e.isComposing) e.stopPropagation(); });
 $('wish').onclick = () => { $('wish-text').value = ''; $('wish-box').showModal(); };
 $('wish-box').addEventListener('close', () => { if ($('wish-box').returnValue !== 'yes') return; const s = $('wish-text').value.trim().slice(0, 40); if (!s) return; const inn = world.place.inside, x = inn ? clamp(me.x, -1.5, 1.5) : me.x + Math.sin(me.r) * 0.7, z = inn ? -6.4 : me.z + Math.cos(me.r) * 0.7; world.lantern(x, z, s, 1.25); me.av.play('cheer', 2); sound.chime(); say({ t: 'lantern', s, p: me.place, x, z }); });
-$('mute').onclick = () => { if (song.silent && song.running && sound.on) { song.silent = false; song.tries = 0; song.setSound(true); song.say('playVideo'); $('mute').textContent = '소리 끄기'; return; } sound.setOn(!sound.on); song.setSound(sound.on); $('mute').textContent = sound.on ? '소리 끄기' : '소리 켜기'; $('mute').setAttribute('aria-pressed', String(!sound.on)); };
+$('mute').onclick = () => { if (song.silent && song.running && sound.on) { song.wake(); $('mute').textContent = '소리 끄기'; return; } sound.setOn(!sound.on); song.setSound(sound.on); $('mute').textContent = sound.on ? '소리 끄기' : '소리 켜기'; $('mute').setAttribute('aria-pressed', String(!sound.on)); };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast('링크를 복사했어요. 상대에게 보내 주세요.'); } catch { toast('주소창의 링크를 복사해서 보내 주세요.'); } };
 let toastTimer; function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 3400); }
 function stop(title, text, button, go) { $('stop-title').textContent = title; $('stop-text').textContent = text; $('stop-go').hidden = !button; $('stop-go').textContent = button || ''; $('stop-go').onclick = go || null; $('stop').hidden = false; }
@@ -391,7 +394,7 @@ function placeCamera(dt) {
     if (T < 57) { const back = (narrow ? 5.4 : 4.7) - T * 0.016, up = seated ? 1.62 : 1.86, drift = 0.05 * Math.cos(T * 0.055); A.set(mx - sx * back + drift, g + up, mz - sz * back); B.set(mx + sx * 8, g + up + (narrow ? 0.35 : 0.1), mz + sz * 8); }
     else { const far = 2.3 + (close ? gap() : 0) * (narrow ? 1.7 : 0.7), a = facesFrom(SUN_R) + 0.28 - (T - 57) * 0.03; A.set(mx + Math.sin(a) * far, g + (seated ? 0.98 : 1.26), mz + Math.cos(a) * far); B.set(mx, g + (seated ? 0.90 : 1.16), mz); } }
   else { if (wasCine) { cam.yaw = dawnP > 0.3 ? -SUN_AZ : 0; cam.pitch = 0.1; }
-    if (camAim) { camAim.t += dt; const q = 1 - Math.exp(-dt * 3.2); cam.yaw = turn(cam.yaw, camAim.yaw, q); cam.pitch += (camAim.pitch - cam.pitch) * q; cam.dist += (camAim.dist - cam.dist) * q; if (camAim.t > 1.8) camAim = null; } const w = close && gap() < 3 ? 0.35 : 0, tx = me.x + (mx - me.x) * w * 2, tz = me.z + (mz - me.z) * w * 2, cp = Math.cos(cam.pitch); B.set(tx, g + (me.seat >= 0 ? 0.98 : 1.2), tz); A.set(tx + Math.sin(cam.yaw) * cp * cam.dist, B.y + Math.sin(cam.pitch) * cam.dist, tz + Math.cos(cam.yaw) * cp * cam.dist); k = 13; }
+    if (camAim) { camAim.t += dt; const q = 1 - Math.exp(-dt * 3.2); cam.yaw = turn(cam.yaw, camAim.yaw, q); cam.pitch += (camAim.pitch - cam.pitch) * q; cam.dist += (camAim.dist - cam.dist) * q; if (camAim.t > 1.8) camAim = null; } const w = close && gap() < 3 ? 0.35 : 0, tx = me.x + (mx - me.x) * w * 2, tz = me.z + (mz - me.z) * w * 2, low = Math.max(cam.pitch, -0.08), cp = Math.cos(low), up = Math.cos(cam.pitch); B.set(tx, g + (me.seat >= 0 ? 0.98 : 1.2), tz); A.set(tx + Math.sin(cam.yaw) * cp * cam.dist, B.y + Math.sin(low) * cam.dist, tz + Math.cos(cam.yaw) * cp * cam.dist); if (cam.pitch < low) B.set(A.x - Math.sin(cam.yaw) * up * cam.dist, A.y - Math.sin(cam.pitch) * cam.dist, A.z - Math.cos(cam.yaw) * up * cam.dist); /* the camera stays off the snow and lifts its head instead */ k = 13; }
   body.classList.toggle('cine', cine && s > -10.5 && s < 31); body.classList.toggle('hush', cine && s > -10.5 && s < 10); body.classList.toggle('dawning', dawnCine); body.classList.toggle('paired', !!pair && (cine || dawnCine)); if (!dress && !shooting && !(cine && s < 31)) oy = H * 0.06;
   world.place.cam?.(A); const floor = groundH(A.x, A.z) + 0.28; if (A.y < floor) A.y = floor; if (snap) { camPos.copy(A); camAt.copy(B); snap = false; } const e = 1 - Math.exp(-dt * k); camPos.lerp(A, e); camAt.lerp(B, e); camera.position.copy(camPos); camera.lookAt(camAt);
   if (ox || oy) camera.setViewOffset(W, H, ox, oy, W, H); else if (camera.view?.enabled) camera.clearViewOffset();

@@ -26,8 +26,8 @@ export function createFireworks(scene, onBurst) {
     const p = new THREE.Points(g, m); p.frustumCulled = false; p.visible = false; p.renderOrder = 5; scene.add(p); const s = { p, g, m, n, busy: false, popped: false }; pool.push(s); return s; }
   for (let i = 0; i < 12; i++) make(880);
 
-  function launch({ kind = 'ball', x = 0, y = 26, z = -58, color = '#ffb84a', color2, seed = 1, scale = 1, text, late = 0, quiet = false, maxW = 1e9, from = null, face = 0 }) {
-    const big = kind === 'text', pts = big ? textPoints(text, 1500) : null; if (big) { if (!pts.length) return; scale = Math.min(scale, maxW / (10.5 * 2 * Math.max(...pts.map(p => p[0])))); }
+  function launch({ kind = 'ball', x = 0, y = 26, z = -58, color = '#ffb84a', color2, seed = 1, scale = 1, text, late = 0, quiet = false, maxW = 1e9, top = 1e9, from = null, face = 0 }) {
+    const big = kind === 'text', pts = big ? textPoints(text, 1500) : null; if (big) { if (!pts.length) return; scale = Math.min(scale, maxW / (10.5 * 2 * Math.max(...pts.map(p => p[0])))); y = Math.min(y, top - 10.5 * scale * Math.max(...pts.map(p => p[1]))); }
     const lag = big ? 1 : 4, count = big ? pts.length : 220, need = count * lag;
     let s = pool.find(q => !q.busy && q.n >= need && (big || q.n < 1000)); if (!s) { if (big) s = make(1500); else if (pool.length < 26) s = make(880); else return; }
     const R = prng(seed * 7919 + 13), V = s.g.attributes.v.array, A = s.g.attributes.r.array; let i = 0;
