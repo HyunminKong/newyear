@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>둘만의 새해</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#101a3c">
+<meta property="og:title" content="둘만의 새해">
+<meta property="og:description" content="사진으로 아바타를 만들고, 눈 내리는 언덕과 바다와 산에서 만나 같이 새해를 맞아요.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Hahmlet:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css?v=f37ae192">
+</head>
+<body class="dressing">
+<canvas id="view" aria-label="눈 덮인 언덕의 3D 화면"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="flash"></div>
+
+<div id="scope" aria-hidden="true"></div>
+<div id="hud">
+  <div id="clock"><span id="clock-label">새해까지</span><strong id="clock-time">--:--:--</strong></div>
+  <div id="partner" role="status"><span id="partner-text">연결하는 중</span><button id="copy" type="button" hidden>링크 복사</button></div>
+  <div id="corner"><button id="mute" type="button" aria-pressed="false">소리 끄기</button><button id="dress" type="button">꾸미기</button></div>
+  <div id="dock">
+    <p id="hint" hidden></p>
+    <div id="near"></div>
+    <div id="things"></div>
+    <div id="acts">
+      <button type="button" id="map">지도</button><button type="button" id="fire">폭죽</button><button type="button" data-act="wave">인사</button><button type="button" data-act="heart">하트</button><button type="button" data-act="cheer">만세</button><button type="button" data-act="jump">점프</button><button type="button" id="sun">일출</button><button type="button" id="wish">소원등</button><button type="button" id="selfie">셀카</button>
+    </div>
+    <div id="tray" role="group" aria-label="폭죽 고르기" hidden>
+      <button type="button" data-fire="heart">하트</button><button type="button" data-fire="ball">국화</button><button type="button" data-fire="star">별</button><button type="button" data-fire="willow">버들</button><button type="button" data-fire="salvo">연발</button><button type="button" data-fire="text">글씨</button><button type="button" data-fire="spark">손에 들기</button><button type="button" id="tray-close">닫기</button>
+    </div>
+    <form id="chat" autocomplete="off"><input id="chat-text" maxlength="80" enterkeyhint="send" aria-label="메시지" placeholder="메시지 보내기"><button type="submit">보내기</button></form>
+  </div>
+</div>
+<div id="veil" aria-hidden="true"><span></span></div>
+<div id="big" aria-live="assertive"></div>
+<div id="toast" role="status"></div>
+
+<section id="panel" aria-labelledby="panel-title">
+  <header><h1 id="panel-title">둘만의 새해</h1><p id="panel-lead">사진으로 내 아바타를 만들고 눈 내리는 언덕에서 만나요.</p></header>
+  <div class="scroll">
+    <div class="photo"><label class="btn main" for="photo" id="photo-label">얼굴 사진 고르기</label><input id="photo" type="file" accept="image/*"><button type="button" class="btn" id="no-photo" hidden>기본 얼굴로</button></div>
+    <p id="photo-note">밝은 곳에서 찍은 정면 사진이 가장 닮아요. 사진은 이 기기 밖으로 나가지 않고, 눈매와 얼굴형을 재는 데만 쓰여요.</p>
+    <label class="field">이름<input id="name" maxlength="12" placeholder="상대에게 보일 이름"></label>
+    <fieldset><legend>얼굴</legend><div class="chips" data-key="glasses"></div><div class="checks"><label class="check"><input type="checkbox" id="lid"> 쌍꺼풀</label><label class="check"><input type="checkbox" id="lash"> 속눈썹</label></div>
+      <details id="tune"><summary>더 닮게 다듬기</summary><div class="swatches" data-key="skin"></div><div id="sliders"></div></details></fieldset>
+    <fieldset><legend>머리</legend><div class="chips" data-key="hair"></div><label class="check"><input type="checkbox" id="bangs"> 앞머리</label><div class="swatches" data-key="hairColor"></div></fieldset>
+    <fieldset><legend>겉옷</legend><div class="chips" data-key="coat"></div><div class="swatches" data-key="coatColor"></div></fieldset>
+    <fieldset><legend>목도리와 장갑</legend><div class="swatches" data-key="scarf"></div></fieldset>
+    <fieldset><legend>모자</legend><div class="chips" data-key="hat"></div></fieldset>
+  </div>
+  <button type="button" class="btn go" id="enter">언덕으로 들어가기</button>
+</section>
+
+<dialog id="wish-box"><form method="dialog"><h2>소원등 띄우기</h2><p>적은 소원이 등에 새겨져 둘의 하늘로 올라가요.</p><input id="wish-text" maxlength="40" placeholder="새해 소원 (40자까지)" aria-label="새해 소원"><div class="row"><button class="btn" value="no">닫기</button><button class="btn main" value="yes" id="wish-go">띄우기</button></div></form></dialog>
+<dialog id="ask-box"><form method="dialog"><h2 id="ask-title"></h2><p id="ask-hint"></p><input id="ask-text" aria-labelledby="ask-title"><button class="btn" type="button" id="ask-names"></button><div class="row"><button class="btn" value="no">닫기</button><button class="btn main" value="yes" id="ask-go">쓰기</button></div></form></dialog>
+<dialog id="letter-box"><form method="dialog"><h2 id="letter-from"></h2><p id="letter-text"></p><div class="row"><button class="btn" value="again">새 편지 넣기</button><button class="btn main" value="no">닫기</button></div></form></dialog>
+<dialog id="map-box"><form method="dialog"><h2>어디로 갈까?</h2><p id="map-hint"></p>
+  <div id="map-art"><svg viewBox="0 0 400 300" aria-hidden="true">
+    <rect width="400" height="300" fill="#16204a"/><g fill="#fff" opacity=".7"><circle cx="40" cy="34" r="1.6"/><circle cx="96" cy="20" r="1.2"/><circle cx="150" cy="46" r="1.5"/><circle cx="204" cy="18" r="1.2"/><circle cx="372" cy="30" r="1.6"/><circle cx="24" cy="86" r="1.2"/><circle cx="120" cy="84" r="1.1"/></g><circle cx="62" cy="58" r="15" fill="#ffe9b8"/><circle cx="69" cy="53" r="13" fill="#16204a"/>
+    <path d="M176 176 226 96 246 118 296 34 348 112 366 96 400 140V210H176Z" fill="#2c3b74"/><path d="M296 34 270 78l13 10 12-9 14 12 12-10 7 2Z" fill="#f3f6fd"/><path d="M226 96l-14 23 11-3 9 8 6-16Z" fill="#f3f6fd"/><path d="M250 140q26-18 54-6t52 4q26 0 44 16v34H232q-6-32 18-48Z" fill="#7f8fc4" opacity=".55"/>
+    <path d="M0 176q70-38 152-24t132 26 116-2v124H0Z" fill="#dfe8fb"/><path d="M0 218q60-22 128-10t112 34q38 20 28 58H0Z" fill="#d9c39c"/><path d="M0 238q58-18 114-6t92 34q22 16 18 34H0Z" fill="#2f6f93"/><g fill="none" stroke="#bfe0ee" stroke-width="2.5" stroke-linecap="round" opacity=".8"><path d="M22 262q9-7 18 0t18 0"/><path d="M92 254q9-7 18 0t18 0"/><path d="M62 284q9-7 18 0t18 0t18 0"/></g><path d="M150 226l46 20-4 6-46-20Z" fill="#86654a"/>
+    <path d="M20 224v-40h12v40Z" fill="#f3f1ec"/><path d="M20 196h12v9H20Z" fill="#b5392f"/><path d="M18 184l8-10 8 10Z" fill="#b5392f"/><circle cx="26" cy="188" r="13" fill="#ffd27a" opacity=".35"/>
+    <g fill="#3d6b5a"><path d="M92 176l13-36 13 36Z"/><path d="M66 184l11-28 11 28Z"/><path d="M352 238l14-38 14 38Z"/><path d="M330 246l10-27 10 27Z"/></g><circle cx="105" cy="138" r="3.5" fill="#ffd27a"/><path d="M146 184h26v5h-26zM149 189h3v7h-3zM166 189h3v7h-3z" fill="#5b3d2c"/>
+    <path d="M262 246l32-54 32 54Z" fill="#5b3b30"/><path d="M294 184l-38 62h9l29-49 29 49h9Z" fill="#fff"/><path d="M272 246l22-38 22 38Z" fill="#ffcb7d"/><path d="M289 246v-19h11v19Z" fill="#a63a34"/>
+  </svg>
+  <button type="submit" value="hill" style="left:31%;top:57%">언덕</button><button type="submit" value="sea" style="left:17%;top:84%">바다</button><button type="submit" value="peak" style="left:74%;top:34%">산</button><button type="submit" value="home" style="left:73%;top:89%">우리 집</button></div>
+  <div class="row"><button class="btn" value="no">닫기</button></div></form></dialog>
+<dialog id="photo-box"><h2>같이 찍은 사진</h2><img id="shot" alt="방금 찍은 셀카"><p>휴대폰에서는 사진을 길게 눌러 저장할 수도 있어요.</p><div class="row"><button class="btn" type="button" id="shot-close">닫기</button><a class="btn main" id="shot-save" download="둘만의새해.jpg">저장</a></div></dialog>
+<div id="stop" hidden><div><h2 id="stop-title"></h2><p id="stop-text"></p><button class="btn main" type="button" id="stop-go"></button></div></div>
+<noscript>이 페이지는 자바스크립트가 필요해요.</noscript>
+<script type="module" src="js/main.js?v=f37ae192"></script>
+</body>
+</html>
