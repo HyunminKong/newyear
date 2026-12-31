@@ -1,10 +1,10 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { Avatar, ITEMS, cleanLook, preload, DEFAULT_LOOK, OUTFITS, SEXES, HAIRS, HAIRS_OF, COATS_OF, BOTTOMS_OF, BOTTOM_COLORS, INNER_COLORS, SCARF_COLORS, HATS, GLASSES, HAIR_COLORS, TOP_COLORS } from './avatar.js?v=c296ea69';
-import { createWorld, groundH, PLACES, RISE, SUN_AZ, sunDir } from './world.js?v=c296ea69';
-import { createFireworks, textPoints } from './fireworks.js?v=c296ea69';
-import { faceFromPhoto, prepare, FaceError, clamp } from './face.js?v=c296ea69';
-import { Sound } from './audio.js?v=c296ea69';
-import { Net } from './net.js?v=c296ea69';
+import { Avatar, ITEMS, cleanLook, preload, DEFAULT_LOOK, OUTFITS, SEXES, HAIRS, HAIRS_OF, COATS_OF, BOTTOMS_OF, BOTTOM_COLORS, INNER_COLORS, SCARF_COLORS, HATS, GLASSES, HAIR_COLORS, TOP_COLORS } from './avatar.js?v=910bf42c';
+import { createWorld, groundH, PLACES, RISE, SUN_AZ, sunDir } from './world.js?v=910bf42c';
+import { createFireworks, textPoints } from './fireworks.js?v=910bf42c';
+import { faceFromPhoto, prepare, FaceError, clamp } from './face.js?v=910bf42c';
+import { Sound } from './audio.js?v=910bf42c';
+import { Net } from './net.js?v=910bf42c';
 
 const $ = id => document.getElementById(id), body = document.body, KST = 9 * 3600e3, TAU = Math.PI * 2;
 const store = { get(k) { try { return localStorage.getItem('newyear.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('newyear.' + k, v); } catch { /* private mode or full */ } } };
@@ -127,7 +127,7 @@ function startPair(k, from) { // from = sent by the other person, who already ch
     p = { k, lead, x, z, r, g: (me.x - peer.x) * Math.cos(r) - (me.z - peer.z) * Math.sin(r) > 0 ? 1 : -1 }; say({ t: 'pair', k, x, z, r, g: p.g });
   }
   const seated = k === 'lean' && me.seat >= 0 && (peer.sit || !lead); if (holding && k !== 'lean') setHold(false); if (k !== 'lean') take(''); pair = p; pair.seated = seated; pair.t = 0; if (!seated) { me.seat = -1; me.glide = { ...spot(p, lead), t: 0 }; } me.av.play('idle'); peer.av.play('idle');
-  me.av.smile(5); peer.av.smile(5); hearts(me, k === 'lean' ? 4 : 9, 0.5); sound.chime(); buzz(k === 'lean' ? 40 : [60, 120, 60]); const r = p.r; if (k === 'hug') aimCam([r + Math.PI / 2, r - Math.PI / 2], 0.1, 3.1); else aimCam(dawnP > 0.3 ? [r + Math.PI - 0.15] : [r + 0.55, r - 0.55], 0.1, 3.2);
+  me.av.smile(5); peer.av.smile(5); hearts(me, k === 'lean' ? 4 : 9, 0.5); sound.chime(); buzz(k === 'lean' ? 40 : [60, 120, 60]); const r = p.r; if (k === 'hug') aimCam([r + 0.65 + Math.PI / 2, r + 0.65 - Math.PI / 2], 0.1, 3.1); else aimCam(dawnP > 0.3 ? [r + Math.PI - 0.15] : [r + 0.55, r - 0.55], 0.1, 3.2);
 }
 function endPair(tell) { if (!pair) return; pair = null; me.av.pose = ''; if (peer) { peer.av.pose = ''; } if (tell) say({ t: 'pair', k: '' }); }
 let camAim = null; function aimCam(yaws, pitch, dist) { const near = y => Math.abs(Math.sin((y - cam.yaw) / 2)); camAim = { yaw: yaws.sort((a, b) => near(a) - near(b))[0], pitch, dist: W < H ? dist + 0.5 : dist, t: 0 }; }
@@ -363,6 +363,8 @@ function posed(p) {
   const d = (pair.k === 'hug' ? Math.PI / 2 : 0) - pair.r, c = Math.cos(d), s = Math.sin(d), mx = (me.x + peer.x) / 2, mz = (me.z + peer.z) / 2, x = p.x - mx, z = p.z - mz; return { x: mx + x * c + z * s, z: mz - x * s + z * c, r: p.r + d };
 }
 const spotOf = p => { const at = posed(p), q = seatOf(p); return { x: at.x, y: groundH(p.x, p.z) + (q?.dy || 0), z: at.z + (q?.dz || 0), r: at.r, tilt: q?.tilt || 0 }; }; // seats can move: the swing
+// The side from which both faces can be seen: in front of them, or over a shoulder while they hug.
+const facesFrom = d => !pair || pair.seated ? d : pair.k !== 'hug' ? pair.r : pair.r + 0.65 + (Math.cos(pair.r + 0.65 + Math.PI / 2 - d) > 0 ? 1 : -1) * Math.PI / 2;
 function place(p, dt, now) { const ice = world.onIce(p.x, p.z), at = spotOf(p); p.av.root.position.set(at.x, at.y + (ice ? 0.02 : 0), at.z); p.av.root.rotation.set(at.tilt, at.r, 0); p.av.drop = seatOf(p)?.dy || 0; const v = Math.hypot(p.vx, p.vz); p.av.speed = ice && p === me && !(stick.id !== null || keys.size) ? 0 : v; p.foot += v * dt; if (p.foot > 0.52) { p.foot = 0; p.side = -(p.side || 1); world.footprint(p.x + Math.cos(p.r) * 0.085 * p.side, p.z - Math.sin(p.r) * 0.085 * p.side, p.r); const k = world.place.step; if (p === me || gap() < 7) sound.step(ice || (typeof k === 'function' ? k(p.x, p.z) : k)); } p.av.update(dt, now); }
 
 const camPos = new THREE.Vector3(0, 2, 12), camAt = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), hm = new THREE.Vector3(); let snap = true, lastShot = '';
@@ -375,11 +377,11 @@ function placeCamera(dt) {
   if (dress) { const phone = W <= 760; const d = phone ? 2.95 : 3.2; A.set(me.x, g + 1.2, me.z + d); B.set(me.x, g + 0.94, me.z); if (phone) oy = H * 0.27; else ox = Math.min(410, W) / 2; k = 7; }
   else if (shooting) { const both = close ? gap() : 0, seated = me.seat >= 0, d = seated ? 1.7 + both * (narrow ? 1.1 : 0.4) : 1.9 + both * (narrow ? 1.7 : 0.6); A.set(mx, g + (seated ? 1.5 : 1.28), mz + (seated ? -d : d)); B.set(mx, g + (seated ? 0.90 : 1.15), mz); k = 12; }
   else if (cine && s < 31) { const a = Math.sin(s * 0.11) * 0.16; A.set(mx + Math.sin(a) * 4.6, g + (world.place.inside ? 1.5 : 0.95), mz + Math.cos(a) * (narrow ? 5.4 : 4.8)); B.set(mx, g + (world.place.inside ? 3 : narrow ? 5.6 : 4.4), mz - 8); k = 1.8; }
-  else if (cine) { const a = 0.35 * Math.sin((s - 31) * 0.22); const far = 2.5 + (close ? gap() : 0) * (narrow ? 1.7 : 0.6); A.set(mx + Math.sin(a) * far, g + 1.24, mz - far); B.set(mx, g + 1.20, mz); k = 2.4; }
+  else if (cine) { const a = 0.35 * Math.sin((s - 31) * 0.22); const far = 2.5 + (close ? gap() : 0) * (narrow ? 1.7 : 0.6); const q = facesFrom(Math.PI) - a; A.set(mx + Math.sin(q) * far, g + 1.24, mz + Math.cos(q) * far); B.set(mx, g + 1.20, mz); k = 2.4; }
   else if (dawnCine) { // from behind with the sun rising between the two, then their faces in the first light
     const T = dawnT(), sx = Math.sin(SUN_R), sz = Math.cos(SUN_R), seated = me.seat >= 0; k = 1.6;
     if (T < 57) { const back = (narrow ? 5.4 : 4.7) - T * 0.016, up = seated ? 1.62 : 1.86, drift = 0.05 * Math.cos(T * 0.055); A.set(mx - sx * back + drift, g + up, mz - sz * back); B.set(mx + sx * 8, g + up + (narrow ? 0.35 : 0.1), mz + sz * 8); }
-    else { const far = 2.3 + (close ? gap() : 0) * (narrow ? 1.7 : 0.7), a = SUN_R + 0.28 - (T - 57) * 0.03; A.set(mx + Math.sin(a) * far, g + (seated ? 0.98 : 1.26), mz + Math.cos(a) * far); B.set(mx, g + (seated ? 0.90 : 1.16), mz); } }
+    else { const far = 2.3 + (close ? gap() : 0) * (narrow ? 1.7 : 0.7), a = facesFrom(SUN_R) + 0.28 - (T - 57) * 0.03; A.set(mx + Math.sin(a) * far, g + (seated ? 0.98 : 1.26), mz + Math.cos(a) * far); B.set(mx, g + (seated ? 0.90 : 1.16), mz); } }
   else { if (wasCine) { cam.yaw = dawnP > 0.3 ? -SUN_AZ : 0; cam.pitch = 0.1; }
     if (camAim) { camAim.t += dt; const q = 1 - Math.exp(-dt * 3.2); cam.yaw = turn(cam.yaw, camAim.yaw, q); cam.pitch += (camAim.pitch - cam.pitch) * q; cam.dist += (camAim.dist - cam.dist) * q; if (camAim.t > 1.8) camAim = null; } const w = close && gap() < 3 ? 0.35 : 0, tx = me.x + (mx - me.x) * w * 2, tz = me.z + (mz - me.z) * w * 2, cp = Math.cos(cam.pitch); B.set(tx, g + (me.seat >= 0 ? 0.98 : 1.2), tz); A.set(tx + Math.sin(cam.yaw) * cp * cam.dist, B.y + Math.sin(cam.pitch) * cam.dist, tz + Math.cos(cam.yaw) * cp * cam.dist); k = 13; }
   body.classList.toggle('cine', cine && s > -10.5 && s < 31); body.classList.toggle('hush', cine && s > -10.5 && s < 10); body.classList.toggle('dawning', dawnCine); body.classList.toggle('paired', !!pair && (cine || dawnCine)); if (!dress && !shooting && !(cine && s < 31)) oy = H * 0.06;

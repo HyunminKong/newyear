@@ -1,6 +1,6 @@
 // Photo -> avatar face. The photo is only measured, never pasted on: eyes, brows, nose, mouth, face shape and
 // colours become a handful of numbers, and the face is drawn from them. Runs entirely in the browser.
-import { CANON } from './facemesh-data.js?v=c296ea69';
+import { CANON } from './facemesh-data.js?v=910bf42c';
 
 // The square patch of head surface that the face drawing covers, in centimetres (y up).
 export const BOX = { x0: -11, y0: -12, size: 22 };
