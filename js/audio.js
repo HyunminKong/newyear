@@ -13,7 +13,8 @@ export class Sound {
     // waves: two slow swells of soft noise, silent away from the sea
     this.waves = c.createGain(); this.waves.gain.value = 0; this.waves.connect(this.out); for (const [hz, fr, v] of [[0.115, 520, 0.075], [0.071, 260, 0.1]]) { const s = c.createBufferSource(); s.buffer = n; s.loop = true; const q = c.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = fr; const a = c.createGain(); a.gain.value = v * 0.55; const o = c.createOscillator(), og = c.createGain(); o.frequency.value = hz; og.gain.value = v * 0.5; o.connect(og); og.connect(a.gain); o.start(); s.connect(q); q.connect(a); a.connect(this.waves); s.start(0, Math.random()); }
   }
-  setOn(v) { this.on = v; if (this.ctx) { this.out.gain.setTargetAtTime(v ? 0.9 : 0, this.ctx.currentTime, 0.08); this.start(); } }
+  duck(v) { if (this.low === v) return; this.low = v; if (this.ctx) this.out.gain.setTargetAtTime(this.on ? v ? 0.3 : 0.9 : 0, this.ctx.currentTime, 0.4); } // while the song plays, bells and fireworks stay behind it
+  setOn(v) { this.on = v; if (this.ctx) { this.out.gain.setTargetAtTime(v ? this.low ? 0.3 : 0.9 : 0, this.ctx.currentTime, 0.08); this.start(); } }
   get live() { return this.ctx && this.on && this.ctx.state === 'running'; }
   tone(freq, at, dur, vol, type = 'sine', dest = this.music) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(g); g.connect(dest); o.start(at); o.stop(at + dur + 0.05); }
   pluck(midi, at, vol = 0.16) { const f = 440 * 2 ** ((midi - 69) / 12); this.tone(f, at, 1.9, vol); this.tone(f * 2, at, 0.9, vol * 0.3); this.tone(f * 4.02, at, 0.3, vol * 0.14); }

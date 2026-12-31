@@ -1,10 +1,11 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { Avatar, ITEMS, cleanLook, preload, DEFAULT_LOOK, OUTFITS, SEXES, HAIRS, HAIRS_OF, COATS_OF, BOTTOMS_OF, BOTTOM_COLORS, INNER_COLORS, SCARF_COLORS, HATS, GLASSES, HAIR_COLORS, TOP_COLORS } from './avatar.js?v=910bf42c';
-import { createWorld, groundH, PLACES, RISE, SUN_AZ, sunDir } from './world.js?v=910bf42c';
-import { createFireworks, textPoints } from './fireworks.js?v=910bf42c';
-import { faceFromPhoto, prepare, FaceError, clamp } from './face.js?v=910bf42c';
-import { Sound } from './audio.js?v=910bf42c';
-import { Net } from './net.js?v=910bf42c';
+import { Avatar, ITEMS, cleanLook, preload, DEFAULT_LOOK, OUTFITS, SEXES, HAIRS, HAIRS_OF, COATS_OF, BOTTOMS_OF, BOTTOM_COLORS, INNER_COLORS, SCARF_COLORS, HATS, GLASSES, HAIR_COLORS, TOP_COLORS } from './avatar.js?v=c7f5c4dd';
+import { createWorld, groundH, PLACES, RISE, SUN_AZ, sunDir } from './world.js?v=c7f5c4dd';
+import { createFireworks, textPoints } from './fireworks.js?v=c7f5c4dd';
+import { faceFromPhoto, prepare, FaceError, clamp } from './face.js?v=c7f5c4dd';
+import { Sound } from './audio.js?v=c7f5c4dd';
+import { SkyScreen, SONG_START } from './screen.js?v=c7f5c4dd';
+import { Net } from './net.js?v=c7f5c4dd';
 
 const $ = id => document.getElementById(id), body = document.body, KST = 9 * 3600e3, TAU = Math.PI * 2;
 const store = { get(k) { try { return localStorage.getItem('newyear.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('newyear.' + k, v); } catch { /* private mode or full */ } } };
@@ -19,7 +20,7 @@ const myName = () => $('name').value.trim().slice(0, 12) || '나';
 
 // ---------- scene
 const canvas = $('view');
-let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { stop('3D 화면을 열 수 없어요', '이 브라우저에서는 3D가 꺼져 있어요. 크롬이나 사파리에서 링크를 다시 열어 주세요.', null); throw new Error('no webgl'); }
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, /* the song shows through a window in the sky */ powerPreference: 'high-performance' }); } catch { stop('3D 화면을 열 수 없어요', '이 브라우저에서는 3D가 꺼져 있어요. 크롬이나 사파리에서 링크를 다시 열어 주세요.', null); throw new Error('no webgl'); }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.08, 900), world = createWorld(scene), sound = new Sound();
 const works = createFireworks(scene, s => { const p = s.kind === 'text' ? 1.2 : s.kind === 'heart' ? 0.9 : 0.62; world.flash(s.color, p * Math.min(1.2, s.scale)); if (!s.quiet) sound.boom(clamp(s.scale, 0.4, 1.2) * (s.kind === 'text' ? 1.3 : 0.8), s.kind === 'willow'); });
@@ -44,6 +45,13 @@ const since = () => (serverNow() - target) / 1000; // seconds after midnight, ne
 function setTarget(t, isRehearsal) { target = t; rehearsal = isRehearsal; const n = new Date((isRehearsal ? Date.now() : t) + KST).getUTCFullYear(); year = isRehearsal ? n + 1 : n; base = Date.UTC(year, 0, 1) - KST; show = null; $('clock-label').textContent = isRehearsal ? '리허설, 새해까지' : '새해까지'; }
 { const now = Date.now(), y = new Date(now + KST).getUTCFullYear(), ny = Date.UTC(y, 0, 1) - KST; setTarget(now - ny < 7 * 86400e3 ? ny : Date.UTC(y + 1, 0, 1) - KST, false); }
 const two = n => String(n).padStart(2, '0');
+// ---------- the song on the sky (screen.js)
+const song = new SkyScreen(scene, { onReady: asked => { if (asked) toast(since() < SONG_START ? '노래가 준비됐어요. 자정 직전에 하늘에서 시작해요' : '이제 노래가 들려요'); }, onAsk: v => { if (v === 'quiet') { $('mute').textContent = '노래 켜기'; return; } body.classList.toggle('asking', !!v); } }); song.clock = since;
+$('song-skip').onclick = () => song.skip();
+const showFrom = () => song.ready ? SONG_START - 2 : -11; let hung = null; // when the two begin to look up; where the projector stands
+function songFrame(dt, now) { if (!entered) return; const s = since(); if (s > -7200 && s < 270) song.load(); song.tick(s); sound.duck(song.on && song.sound && !song.silent); if (song.k === 0 && !song.running) return;
+  const c = together() && gap() < 4.5 ? { x: (me.x + peer.x) / 2, z: (me.z + peer.z) / 2 } : { x: me.x, z: me.z }, key = [me.place, W, H].join(), far = hung ? Math.hypot(hung.x - c.x, hung.z - c.z) : 99; song.moving = !!hung && (hung.key !== key || far > 9 || (cine && s < -9 && far > 0.6)); if (hung && !(song.moving && song.k === 0)) return; song.moving = false; hung = { ...c, key };
+  const n = W < H, a = new THREE.Vector3(), b = new THREE.Vector3(); skyShot(a, b, c.x, c.z, 0); world.place.cam?.(a); song.hang(c, a, b, W, H, camera.fov, groundH, $(n ? 'clock' : 'corner').getBoundingClientRect().bottom + (n ? 6 : 10), n, world.place.inside); }
 
 function tickClock() {
   const s = since(), el = $('clock-time');
@@ -64,7 +72,7 @@ function midnight() {
 }
 // ---------- sunrise: the server remembers when it began, so both skies are always at the same moment
 const SUN_R = Math.PI - SUN_AZ; let dawnAt = 0, dawnP = 0, dawnStill = true, dawnSaid = true, dawnCine = false;
-const midnightNear = () => { const s = since(); return s > -20 && s < 66; };
+const midnightNear = () => { const s = since(); return s > -26 && s < 66; };
 const dawnOn = () => dawnAt > 0 && !midnightNear() && !(since() >= 66 && dawnAt < target);
 const dawnT = () => (serverNow() - dawnAt) / 1000;
 function setDawn(at, by) { dawnAt = at; if (at) { dawnStill = false; dawnSaid = dawnT() > RISE * 0.7; if (dawnT() > 8) dawnStill = true; if (by) toast(`${josa(by, '이', '가')} 같이 일출을 보자고 해요`); } else if (by) toast('다시 별이 뜨는 밤으로 돌아가요'); sound.chime(!!at); }
@@ -221,7 +229,7 @@ $('chat').addEventListener('submit', e => { e.preventDefault(); const i = $('cha
 $('chat-text').addEventListener('keydown', e => { if (e.key === 'Enter' && e.isComposing) e.stopPropagation(); });
 $('wish').onclick = () => { $('wish-text').value = ''; $('wish-box').showModal(); };
 $('wish-box').addEventListener('close', () => { if ($('wish-box').returnValue !== 'yes') return; const s = $('wish-text').value.trim().slice(0, 40); if (!s) return; const inn = world.place.inside, x = inn ? clamp(me.x, -1.5, 1.5) : me.x + Math.sin(me.r) * 0.7, z = inn ? -6.4 : me.z + Math.cos(me.r) * 0.7; world.lantern(x, z, s, 1.25); me.av.play('cheer', 2); sound.chime(); say({ t: 'lantern', s, p: me.place, x, z }); });
-$('mute').onclick = () => { sound.setOn(!sound.on); $('mute').textContent = sound.on ? '소리 끄기' : '소리 켜기'; $('mute').setAttribute('aria-pressed', String(!sound.on)); };
+$('mute').onclick = () => { if (song.silent && song.running && sound.on) { song.silent = false; song.tries = 0; song.setSound(true); song.say('playVideo'); $('mute').textContent = '소리 끄기'; return; } sound.setOn(!sound.on); song.setSound(sound.on); $('mute').textContent = sound.on ? '소리 끄기' : '소리 켜기'; $('mute').setAttribute('aria-pressed', String(!sound.on)); };
 $('copy').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast('링크를 복사했어요. 상대에게 보내 주세요.'); } catch { toast('주소창의 링크를 복사해서 보내 주세요.'); } };
 let toastTimer; function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 3400); }
 function stop(title, text, button, go) { $('stop-title').textContent = title; $('stop-text').textContent = text; $('stop-go').hidden = !button; $('stop-go').textContent = button || ''; $('stop-go').onclick = go || null; $('stop').hidden = false; }
@@ -371,12 +379,12 @@ const camPos = new THREE.Vector3(0, 2, 12), camAt = new THREE.Vector3(0, 1, 0), 
 function placeCamera(dt) {
   const s = since(), dress = body.classList.contains('dressing'), g = groundH(me.x, me.z), narrow = W < H; let k = 9; const close = peer && !peer.gone && gap() < 4.5;
   const mx = close ? (me.x + peer.x) / 2 : me.x, mz = close ? (me.z + peer.z) / 2 : me.z; let ox = 0, oy = 0;
-  if (s < -14) cineOff = false; const wasCine = cine || dawnCine; { const T = dawnOn() ? dawnT() : -1; if (T > 0 && (keys.size || stick.id !== null)) dawnStill = true; dawnCine = entered && !dress && !shooting && !dawnStill && T > 0.2 && T < RISE; } cine = entered && !dress && !shooting && !cineOff && !keys.size && stick.id === null && s > -11 && s < 44; if ((keys.size || stick.id !== null) && s > -11 && s < 44 && entered) cineOff = true;
+  const from = showFrom(); if (s < from - 1 || (from < -12 && s > -12 && s < -11.2)) cineOff = false; const wasCine = cine || dawnCine; { const T = dawnOn() ? dawnT() : -1; if (T > 0 && (keys.size || stick.id !== null)) dawnStill = true; dawnCine = entered && !dress && !shooting && !dawnStill && T > 0.2 && T < RISE; } cine = entered && !dress && !shooting && !cineOff && !keys.size && stick.id === null && s > from && s < 44; if ((keys.size || stick.id !== null) && s > from && s < 44 && entered) cineOff = true;
   if (scoping && (cine || dress)) scope(false); if (scoping) { const Q = scoping, L = world.place.lookout, c = Math.cos(Q.pitch); A.set(L.x, L.y, L.z); B.set(L.x + Math.sin(Q.yaw) * c * 10, L.y + Math.sin(Q.pitch) * 10, L.z + Math.cos(Q.yaw) * c * 10); camPos.copy(A); snap ? camAt.copy(B) : camAt.lerp(B, 1 - Math.exp(-dt * 14)); snap = false; camera.position.copy(camPos); camera.lookAt(camAt); camera.setViewOffset(W, H, 0, H * 0.06, W, H); lastShot = 'scope'; return; }
   const shot = dress ? 'dress' : shooting ? 'selfie' : cine ? (s < 31 ? 'sky' : 'faces') : dawnCine ? (dawnT() < 57 ? 'dawn' : 'lit') : 'walk'; if (shot !== lastShot && (shot === 'faces' || lastShot === 'faces' || shot === 'lit' || lastShot === 'lit' || shot === 'selfie' || lastShot === 'selfie')) snap = true; lastShot = shot;
   if (dress) { const phone = W <= 760; const d = phone ? 2.95 : 3.2; A.set(me.x, g + 1.2, me.z + d); B.set(me.x, g + 0.94, me.z); if (phone) oy = H * 0.27; else ox = Math.min(410, W) / 2; k = 7; }
   else if (shooting) { const both = close ? gap() : 0, seated = me.seat >= 0, d = seated ? 1.7 + both * (narrow ? 1.1 : 0.4) : 1.9 + both * (narrow ? 1.7 : 0.6); A.set(mx, g + (seated ? 1.5 : 1.28), mz + (seated ? -d : d)); B.set(mx, g + (seated ? 0.90 : 1.15), mz); k = 12; }
-  else if (cine && s < 31) { const a = Math.sin(s * 0.11) * 0.16; A.set(mx + Math.sin(a) * 4.6, g + (world.place.inside ? 1.5 : 0.95), mz + Math.cos(a) * (narrow ? 5.4 : 4.8)); B.set(mx, g + (world.place.inside ? 3 : narrow ? 5.6 : 4.4), mz - 8); k = 1.8; }
+  else if (cine && s < 31) { skyShot(A, B, mx, mz, Math.sin(s * 0.11) * (world.place.inside && song.ready ? 0.05 : 0.16), g); k = 1.8; }
   else if (cine) { const a = 0.35 * Math.sin((s - 31) * 0.22); const far = 2.5 + (close ? gap() : 0) * (narrow ? 1.7 : 0.6); const q = facesFrom(Math.PI) - a; A.set(mx + Math.sin(q) * far, g + 1.24, mz + Math.cos(q) * far); B.set(mx, g + 1.20, mz); k = 2.4; }
   else if (dawnCine) { // from behind with the sun rising between the two, then their faces in the first light
     const T = dawnT(), sx = Math.sin(SUN_R), sz = Math.cos(SUN_R), seated = me.seat >= 0; k = 1.6;
@@ -388,6 +396,8 @@ function placeCamera(dt) {
   world.place.cam?.(A); const floor = groundH(A.x, A.z) + 0.28; if (A.y < floor) A.y = floor; if (snap) { camPos.copy(A); camAt.copy(B); snap = false; } const e = 1 - Math.exp(-dt * k); camPos.lerp(A, e); camAt.lerp(B, e); camera.position.copy(camPos); camera.lookAt(camAt);
   if (ox || oy) camera.setViewOffset(W, H, ox, oy, W, H); else if (camera.view?.enabled) camera.clearViewOffset();
 }
+// Low behind the two, looking up at the northern sky.
+function skyShot(A, B, x, z, a, g = groundH(me.x, me.z)) { const n = W < H, i = world.place.inside; A.set(x + Math.sin(a) * 4.6, g + (i ? 1.5 : 0.95), z + Math.cos(a) * (n ? 5.4 : 4.8)); B.set(x, g + (i ? 3 : n ? 5.6 : 4.4), z - 8); }
 let lastTag = null;
 function drawTag(t, p, dt) { const show = p && entered; if (t.el.hidden === !!show) t.el.hidden = !show; if (!show) return; if (t.until && performance.now() > t.until) { t.until = 0; t.say.textContent = ''; }
   hm.set(p.x, p.av.root.position.y + p.av.size.top + 0.12 + p.av.body.position.y, p.z).project(camera); const w = t.el.offsetWidth, h = t.el.offsetHeight; let x = (hm.x * 0.5 + 0.5) * W, y = (-hm.y * 0.5 + 0.5) * H; const out = hm.z > 1; if (out) { x = W - x; y = H * 0.6; }
@@ -422,7 +432,7 @@ function frame(t) {
   tickClock(); if (entered) runShow(); tickDawn(dt); works.update(clamp(raw, 0.001, 0.6), pixelH());
   moveMe(dt); movePeer(dt); tickItem(); const near = together(); if (peer) peer.av.root.visible = peer.place === me.place; world.place.busy = !!(seatOf(me)?.swing || seatOf(peer)?.swing);
   if (gaze && performance.now() > gaze.until) { if (gaze.tilt && camTouched < gaze.at && stick.id === null && !keys.size && !cine && !dawnCine) camAim = { yaw: cam.yaw, pitch: 0.13, dist: cam.dist, t: 0 }; gaze = null; } const up = p => new THREE.Vector3(p.x + Math.sin(gaze.a) * 6, groundH(p.x, p.z) + 4.2, p.z + Math.cos(gaze.a) * 6);
-  const lit = dawnCine && dawnT() >= 57, looking = shooting || body.classList.contains('dressing') || (cine && since() >= 31) || lit, s = since(), sky = entered && s > -11 && s < 31 && cine;
+  const lit = dawnCine && dawnT() >= 57, looking = shooting || body.classList.contains('dressing') || (cine && since() >= 31) || lit, s = since(), sky = entered && s > showFrom() && s < 31 && cine;
   // watching the sunrise, with one glance at each other on the way
   const T = dawnCine ? dawnT() : 0, sunny = (dawnCine && !(T > 33 && T < 38)) || (dawnP > 0.3 && dawnOn() && pair && pair.k !== 'hug'), atSun = p => { const v = sunDir(dawnP, new THREE.Vector3()); return new THREE.Vector3(p.x + v.x * 6, groundH(p.x, p.z) + 1.35 + Math.max(0, v.y) * 6, p.z + v.z * 6); };
   me.av.lookAt = looking ? camPos.clone() : sky ? new THREE.Vector3(me.x, groundH(me.x, me.z) + 5.2, me.z - 7) : gaze ? up(me) : sunny ? atSun(me) : near && gap() < 7 ? new THREE.Vector3(peer.x, peer.av.eyeY(), peer.z) : null;
@@ -433,8 +443,9 @@ function frame(t) {
   place(me, dt, now); if (near || (peer?.gone && peer.place === me.place)) place(peer, dt, now + (pair ? 0 : 0.7));
   for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; if (f.t < 0) continue; if (f.t > 2.2) { scene.remove(f.s); f.s.material.dispose(); floats.splice(i, 1); continue; } f.s.visible = true; const a = f.a + f.t; f.s.position.set(f.p.x + Math.cos(a) * f.r, groundH(f.p.x, f.p.z) + 1.45 + f.t * 0.42, f.p.z + Math.sin(a) * f.r); f.s.scale.setScalar(f.z * Math.min(1, f.t * 5)); f.s.material.opacity = Math.min(1, (2.2 - f.t) * 1.6); }
   placeCamera(dt); world.update(dt, now, base + s * 1000, me, camera, pixelH()); marks(now, dt); sparkle(dt, now);
-  if (entered) { if (now - checked > 0.12) { checked = now; nearButtons(); } sendState(); const disc = world.place.inside && (s < -10.5 || s > 150) ? [null, 'calm', 'waltz', 'slow'][world.value('home.music', 1)] : undefined; sound.playMusic(disc !== undefined ? disc : dawnP > 0.12 && dawnOn() ? 'dawn' : s < -10.5 ? 'calm' : s > 21 ? 'auld' : null); sound.ambient(me.place, world.fireNear(me.x, me.z), dt); }
+  if (entered) { if (now - checked > 0.12) { checked = now; nearButtons(); } sendState(); const disc = world.place.inside && (s < -10.5 || s > 150) ? [null, 'calm', 'waltz', 'slow'][world.value('home.music', 1)] : undefined; sound.playMusic(song.running && song.k > 0 ? null : song.ready && s > SONG_START - 1.5 && s < 0 ? null : disc !== undefined ? disc : dawnP > 0.12 && dawnOn() ? 'dawn' : s < -10.5 ? 'calm' : s > 21 ? 'auld' : null); sound.ambient(me.place, world.fireNear(me.x, me.z), dt); }
   drawTag(tags.me, me, dt); drawTag(tags.peer, peer?.place === me.place ? peer : null, dt);
+  songFrame(dt, now); song.draw(dt, now, camera, W, H, shooting || !!capture || scoping, (cine && s >= 31) || dawnCine);
   renderer.render(scene, camera); if (capture) takeShot();
 }
 
@@ -444,4 +455,4 @@ document.fonts?.load?.('700 90px "Hahmlet"', '2027새해복많이받아').catch(
 setInterval(() => { tickClock(); if (document.visibilityState !== 'visible') sendState(); }, 1000);
 requestAnimationFrame(frame); setTimeout(warm, 300);
 if (!look.photo) setTimeout(() => prepare().catch(() => {}), 1800); // warm up face detection while people read the panel
-if (new URLSearchParams(location.search).has('debug')) window.__ny = { me, get peer() { return peer; }, since, cam, setTarget, world, works, renderer, get net() { return net; }, get holding() { return holding; }, get pair() { return pair; }, get dawnP() { return dawnP; }, want, setDawn, sit, stand, goTo, travel, shoot, take, useThing, scope, tray, marks: rings, get cam2() { return cam; }, get place() { return me.place; }, get traveling() { return traveling; }, get level() { return level; }, get goal() { return goal; }, get ratio() { return ratio; }, scene, camera, thing: k => world.place.things.find(t => t.id === k), still(v) { dawnStill = v; } };
+if (new URLSearchParams(location.search).has('debug')) window.__ny = { me, song, get peer() { return peer; }, since, cam, setTarget, world, works, renderer, get net() { return net; }, get holding() { return holding; }, get pair() { return pair; }, get dawnP() { return dawnP; }, want, setDawn, sit, stand, goTo, travel, shoot, take, useThing, scope, tray, marks: rings, get cam2() { return cam; }, get place() { return me.place; }, get traveling() { return traveling; }, get level() { return level; }, get goal() { return goal; }, get ratio() { return ratio; }, scene, camera, thing: k => world.place.things.find(t => t.id === k), still(v) { dawnStill = v; } };
