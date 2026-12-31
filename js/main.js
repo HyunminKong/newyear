@@ -1,11 +1,11 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { Avatar, ITEMS, cleanLook, preload, DEFAULT_LOOK, OUTFITS, SEXES, HAIRS, HAIRS_OF, COATS_OF, BOTTOMS_OF, BOTTOM_COLORS, INNER_COLORS, SCARF_COLORS, HATS, GLASSES, HAIR_COLORS, TOP_COLORS } from './avatar.js?v=252c16ec';
-import { createWorld, groundH, PLACES, RISE, SUN_AZ, sunDir } from './world.js?v=252c16ec';
-import { createFireworks, textPoints } from './fireworks.js?v=252c16ec';
-import { faceFromPhoto, prepare, FaceError, clamp } from './face.js?v=252c16ec';
-import { Sound } from './audio.js?v=252c16ec';
-import { SkyScreen, SONG_START } from './screen.js?v=252c16ec';
-import { Net } from './net.js?v=252c16ec';
+import { Avatar, ITEMS, cleanLook, preload, DEFAULT_LOOK, OUTFITS, SEXES, HAIRS, HAIRS_OF, COATS_OF, BOTTOMS_OF, BOTTOM_COLORS, INNER_COLORS, SCARF_COLORS, HATS, GLASSES, HAIR_COLORS, TOP_COLORS } from './avatar.js?v=a9cc2a7d';
+import { createWorld, groundH, PLACES, RISE, SUN_AZ, sunDir } from './world.js?v=a9cc2a7d';
+import { createFireworks, textPoints } from './fireworks.js?v=a9cc2a7d';
+import { faceFromPhoto, prepare, FaceError, clamp } from './face.js?v=a9cc2a7d';
+import { Sound } from './audio.js?v=a9cc2a7d';
+import { SkyScreen, SONG_START } from './screen.js?v=a9cc2a7d';
+import { Net } from './net.js?v=a9cc2a7d';
 
 const $ = id => document.getElementById(id), body = document.body, KST = 9 * 3600e3, TAU = Math.PI * 2;
 const store = { get(k) { try { return localStorage.getItem('newyear.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('newyear.' + k, v); } catch { /* private mode or full */ } } };

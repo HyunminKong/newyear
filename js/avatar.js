@@ -1,6 +1,6 @@
 // Builds and animates one person: a rigged model (see models/README.md) that is dyed, dressed and posed here.
 import * as THREE from '../vendor/three/three.module.js';
-import { TRAITS, smooth, clamp } from './face.js?v=252c16ec';
+import { TRAITS, smooth, clamp } from './face.js?v=a9cc2a7d';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t;
 
