@@ -1,8 +1,7 @@
 # Models
 
-The two people and their hair were made in VRoid Studio by pixiv Inc. and are published as CC0 sample models:
-HairSample_Male, HairSample_Female, Sakurada_Fumiriya, Sendagaya_Shibu, Sendagaya_Shino, Victoria_Rubin.
-The licence is written in each VRM file ("licenseName": "CC0").
+The faces are a reshaped version of the head of Rain: "Rain Rig © Blender Foundation | studio.blender.org", CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Changed: proportions, eyes, nose, mouth, ears, colours, number of points, expressions.
 
-They were dressed again, simplified and packed for this app. `*.bin` holds quantised points, bone weights and four faces;
-`*.webp` holds the painted skin, cloth and hair. `js/avatar.js` reads them.
+Eyes, hair, clothes, hands and shoes were made for this app. `m.bin` and `f.bin` hold a face with four expressions and the clothes in parts;
+`hair-*.bin` hold one hairstyle each and the soft shade it casts on the face. `js/avatar.js` reads them.

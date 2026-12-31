@@ -122,3 +122,4 @@ dialog img{display:block;width:100%;max-height:56dvh;object-fit:contain;margin:1
 }
 @media(max-height:480px) and (orientation:landscape){#panel{width:46%;padding:14px 18px;gap:8px}#panel h1{font-size:22px}#panel header p{display:none}#near{min-height:0}#clock{top:8px}}
 @media(prefers-reduced-motion:reduce){#big .n,#big .msg{animation:none}}
+#credit{margin:4px 0 0;font-size:12px;color:var(--soft)} #credit a{color:inherit}

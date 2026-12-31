@@ -1,8 +1,8 @@
 // The sky and light shared by every place, and the first place: a snowy hill above a small invented town.
 import * as THREE from '../vendor/three/three.module.js';
-import { matte, rimTint } from './avatar.js?v=6fc2b3ab';
-import { smooth, clamp } from './face.js?v=6fc2b3ab';
-import { buildSea, buildPeak, buildHome } from './places.js?v=6fc2b3ab';
+import { matte, rimTint } from './avatar.js?v=c296ea69';
+import { smooth, clamp } from './face.js?v=c296ea69';
+import { buildSea, buildPeak, buildHome } from './places.js?v=c296ea69';
 
 const TAU = Math.PI * 2;
 const TOWER = { x: -7.6, z: -15 }, FIRE = { x: 0, z: 2.6 }, BENCH = { x: 0, z: 4.7 }, POND = { x: 9.6, z: 2.2, r: 4.4 }, EDGE = 19;

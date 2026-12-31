@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Hahmlet:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=6fc2b3ab">
+<link rel="stylesheet" href="style.css?v=c296ea69">
 </head>
 <body class="dressing">
 <canvas id="view" aria-label="눈 덮인 언덕의 3D 화면"></canvas>
@@ -51,11 +51,12 @@
     <fieldset><legend>얼굴</legend><div class="chips" data-key="glasses"></div>
       <details id="tune"><summary>더 닮게 다듬기</summary><div class="swatches" data-key="skin"></div><div id="sliders"></div></details></fieldset>
     <fieldset><legend>머리</legend><div class="chips" data-key="hair"></div><div class="swatches" data-key="hairColor"></div></fieldset>
-    <fieldset><legend id="top-title">겉옷</legend><div class="chips" data-key="coat" data-for="m"></div><div class="swatches" data-key="coatColor" id="coat-colors"></div></fieldset>
-    <fieldset data-for="m"><legend>후드티</legend><div class="swatches" data-key="inner"></div></fieldset>
-    <fieldset><legend id="low-title">바지</legend><div class="chips" data-key="bottom" data-for="f"></div><div class="swatches" data-key="bottomColor"></div></fieldset>
-    <fieldset data-for="f"><legend>목도리</legend><label class="check"><input type="checkbox" id="wrap"> 목도리 두르기</label><div class="swatches" data-key="scarf"></div></fieldset>
+    <fieldset><legend>윗옷</legend><div class="chips" data-key="coat"></div><div class="swatches" data-key="coatColor"></div></fieldset>
+    <fieldset id="inner-set"><legend>안에 입은 옷</legend><div class="swatches" data-key="inner"></div></fieldset>
+    <fieldset><legend id="low-title">바지</legend><div class="chips" data-key="bottom" id="bottoms"></div><div class="swatches" data-key="bottomColor"></div></fieldset>
+    <fieldset><legend>목도리</legend><label class="check"><input type="checkbox" id="wrap"> 목도리 두르기</label><div class="swatches" data-key="scarf" id="scarf-colors"></div></fieldset>
     <fieldset><legend>귀마개</legend><div class="chips" data-key="hat"></div></fieldset>
+    <p id="credit">얼굴은 <a href="https://studio.blender.org/characters/rain/" target="_blank" rel="noopener">Rain Rig © Blender Foundation, studio.blender.org</a>을 고쳐서 만들었어요 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
   </div>
   <button type="button" class="btn go" id="enter">언덕으로 들어가기</button>
 </section>
@@ -77,6 +78,6 @@
 <dialog id="photo-box"><h2>같이 찍은 사진</h2><img id="shot" alt="방금 찍은 셀카"><p>휴대폰에서는 사진을 길게 눌러 저장할 수도 있어요.</p><div class="row"><button class="btn" type="button" id="shot-close">닫기</button><a class="btn main" id="shot-save" download="둘만의새해.jpg">저장</a></div></dialog>
 <div id="stop" hidden><div><h2 id="stop-title"></h2><p id="stop-text"></p><button class="btn main" type="button" id="stop-go"></button></div></div>
 <noscript>이 페이지는 자바스크립트가 필요해요.</noscript>
-<script type="module" src="js/main.js?v=6fc2b3ab"></script>
+<script type="module" src="js/main.js?v=c296ea69"></script>
 </body>
 </html>

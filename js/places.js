@@ -1,9 +1,9 @@
 // The other places: a winter beach, a mountain top above the clouds, and the inside of our house.
 // Each is built the first time someone goes there. All of them look towards -z, where the fireworks and the sunrise are.
 import * as THREE from '../vendor/three/three.module.js';
-import { Kit, box, cyl, gable } from './world.js?v=6fc2b3ab';
-import { clay, matte } from './avatar.js?v=6fc2b3ab';
-import { smooth, clamp } from './face.js?v=6fc2b3ab';
+import { Kit, box, cyl, gable } from './world.js?v=c296ea69';
+import { clay, matte } from './avatar.js?v=c296ea69';
+import { smooth, clamp } from './face.js?v=c296ea69';
 
 const TAU = Math.PI * 2, SNOW = '#eef3ff';
 const NOISE = 'uniform sampler2D nz; float vn(vec2 p){ return texture2D(nz, p*0.083).g*1.04; } float fbm(vec2 p){ return texture2D(nz, p*0.125).r; }';
@@ -206,13 +206,13 @@ export function buildHome(K) {
   K.done(); let lit = 1, lk = 1, purr = 0, music = 1, last = { hemi: null, base: 0 };
   return { name: '우리 집', groups: [g], ground: (x, z) => Math.abs(z) < D && Math.abs(x) < W ? Y : K.hillH(x, z) - 0.02, prints: false, snow: 1, inside: true, start: { x: 1.62, z: 0.2 }, doors: {}, env: { bloom: 0.45, sun: 1.5 }, step: 'wood',
     colliders: [[-0.62, 1.12, 0.36], [0, 1.12, 0.36], [0.62, 1.12, 0.36], [-0.95, 0.8, 0.12], [0.95, 0.8, 0.12], [0, TZ, 0.62], [FX - 0.5, 3.35, 0.45], [FX, 3.35, 0.45], [FX + 0.5, 3.35, 0.45], [-3.05, -0.9, 0.55], [3.0, 0.45, 0.4], [3.0, 1.05, 0.4], [-2.7, -2.85, 0.25], [2.7, -2.5, 0.16], [-2.05, 1.95, 0.42]],
-    limit(p) { p.x = clamp(p.x, -2.85, 2.85); p.z = clamp(p.z, -3.25, 3.2); }, seats: pair(0, 0.86, Math.PI, 0),
+    limit(p) { p.x = clamp(p.x, -2.85, 2.85); p.z = clamp(p.z, -3.25, 3.2); }, seats: pair(0, 0.68, Math.PI, 0),
     cam(A) { A.z = clamp(A.z, -3.3, 3.5); A.y = clamp(A.y, 0.45, 3.4); const m = wall(A.y) - 0.35; A.x = clamp(A.x, -m, m); },
     things: [
       { id: 'home.sofa', kind: 'seat', b: 0, x: 0, z: 0.8, y: 1.15, r: 1.5, text: '소파에 앉기' }, { id: 'home.soup', kind: 'item', item: 'soup', x: 0.1, z: TZ, y: 0.95, r: 1.75, text: '떡국 먹기' }, { id: 'home.orange', kind: 'item', item: 'orange', x: -0.1, z: TZ, y: 0.95, r: 1.75, text: '귤 까먹기' },
       { id: 'home.fire', kind: 'toggle', v0: 1, x: FX, z: FZ - 0.4, y: 1.5, r: 1.5, text: v => v ? '벽난로 끄기' : '벽난로 켜기', set: v => fire.set(v) }, { id: 'home.cat', kind: 'event', x: -2.05, z: 1.95, y: 0.85, r: 1.3, text: '고양이 쓰다듬기', set() { purr = 4; } },
       { id: 'home.music', kind: 'cycle', n: 4, v0: 1, x: -3.05, z: -0.9, y: 1.25, r: 1.5, text: v => ['레코드 틀기', '다음 곡 듣기', '다음 곡 듣기', '레코드 끄기'][v], set(v) { music = v; } }, { id: 'home.lamp', kind: 'toggle', v0: 1, x: 2.7, z: -2.5, y: 1.95, r: 1.6, text: v => v ? '불 끄기' : '불 켜기', set(v) { lit = v ? 1 : 0; } },
-      { id: 'home.door', kind: 'door', to: 'hill', x: 1.55, z: 3.5, y: 2.2, r: 1.65, text: '밖으로 나가기' },
+      { id: 'home.door', kind: 'door', to: 'hill', x: 1.55, z: 3.5, y: 2.2, r: 1.9, text: '밖으로 나가기' },
     ],
     picture(img) { F.d(img); },
     dawn(p, { hemi, rimTint, smooth }) { this.p = p; last.base = hemi.intensity; last.c = hemi.color.clone(); last.g = hemi.groundColor.clone(); last.hemi = hemi; rimTint.value.multiplyScalar(0.25); },
