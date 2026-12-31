@@ -1,9 +1,9 @@
 // The other places: a winter beach, a mountain top above the clouds, and the inside of our house.
 // Each is built the first time someone goes there. All of them look towards -z, where the fireworks and the sunrise are.
 import * as THREE from '../vendor/three/three.module.js';
-import { Kit, box, cyl, gable } from './world.js?v=e758d440';
-import { clay, matte } from './avatar.js?v=e758d440';
-import { smooth, clamp } from './face.js?v=e758d440';
+import { Kit, box, cyl, gable } from './world.js?v=6fc2b3ab';
+import { clay, matte } from './avatar.js?v=6fc2b3ab';
+import { smooth, clamp } from './face.js?v=6fc2b3ab';
 
 const TAU = Math.PI * 2, SNOW = '#eef3ff';
 const NOISE = 'uniform sampler2D nz; float vn(vec2 p){ return texture2D(nz, p*0.083).g*1.04; } float fbm(vec2 p){ return texture2D(nz, p*0.125).r; }';

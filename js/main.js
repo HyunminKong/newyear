@@ -1,10 +1,10 @@
 import * as THREE from '../vendor/three/three.module.js';
-import { Avatar, ITEMS, cleanLook, DEFAULT_LOOK, OUTFITS, SEXES, HAIRS, HAIRS_OF, COATS, BOTTOMS, BOTTOM_COLORS, HATS, GLASSES, HAIR_COLORS, COAT_COLORS } from './avatar.js?v=e758d440';
-import { createWorld, groundH, PLACES, RISE, SUN_AZ, sunDir } from './world.js?v=e758d440';
-import { createFireworks, textPoints } from './fireworks.js?v=e758d440';
-import { faceFromPhoto, prepare, FaceError, clamp } from './face.js?v=e758d440';
-import { Sound } from './audio.js?v=e758d440';
-import { Net } from './net.js?v=e758d440';
+import { Avatar, ITEMS, cleanLook, preload, DEFAULT_LOOK, OUTFITS, SEXES, HAIRS, HAIRS_OF, COATS, BOTTOMS, BOTTOM_COLORS, INNER_COLORS, KNIT_COLORS, SCARF_COLORS, HATS, GLASSES, HAIR_COLORS, COAT_COLORS } from './avatar.js?v=6fc2b3ab';
+import { createWorld, groundH, PLACES, RISE, SUN_AZ, sunDir } from './world.js?v=6fc2b3ab';
+import { createFireworks, textPoints } from './fireworks.js?v=6fc2b3ab';
+import { faceFromPhoto, prepare, FaceError, clamp } from './face.js?v=6fc2b3ab';
+import { Sound } from './audio.js?v=6fc2b3ab';
+import { Net } from './net.js?v=6fc2b3ab';
 
 const $ = id => document.getElementById(id), body = document.body, KST = 9 * 3600e3, TAU = Math.PI * 2;
 const store = { get(k) { try { return localStorage.getItem('newyear.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('newyear.' + k, v); } catch { /* private mode or full */ } } };
@@ -13,7 +13,7 @@ const room = location.hash.slice(1).toLowerCase();
 
 // ---------- who I am
 let id = store.get('id'); if (!/^[a-z0-9]{8,40}$/.test(id || '')) { id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(''); store.set('id', id); }
-let look = DEFAULT_LOOK, photoHair = null, photoSkin = null; try { const s = JSON.parse(store.get('look')); if (s) { look = cleanLook(s); if (!s.sex) look = cleanLook({ ...look, ...OUTFITS[look.sex], hair: s.hair === 'short' ? 'part' : look.hair, hairColor: look.hairColor }); /* saved before there were men and women */ photoHair = s.photoHair || null; photoSkin = s.photoSkin || null; } } catch { /* start fresh */ }
+let look = DEFAULT_LOOK, photoHair = null, photoSkin = null; try { const s = JSON.parse(store.get('look')); if (s) { look = cleanLook(s); photoHair = s.photoHair || null; photoSkin = s.photoSkin || null; } } catch { /* start fresh */ }
 $('name').value = store.get('name') || '';
 const myName = () => $('name').value.trim().slice(0, 12) || '나';
 
@@ -116,7 +116,7 @@ function act(k) {
 function setHold(on, tell) { if (on && gap() > 4) return; if (on && pair && pair.k !== 'lean') endPair(tell); holding = on; if (on) { handSide = (me.x - peer.x) * Math.cos(peer.r) - (me.z - peer.z) * Math.sin(peer.r) > 0 ? 1 : -1; sound.chime(); buzz(40); me.av.smile(4); peer.av.smile(4); } if (tell) say({ t: 'hand', on }); }
 const buzz = p => { try { navigator.vibrate?.(p); } catch { /* not allowed */ } };
 // Where each of the two stands for a pose. (x, z) is the middle, r the heading, g which side the starter is on.
-const APART = { hug: 0.4, back: 0.33, lean: 0.46 }, ROLE = { hug: ['hug', 'hugged'], back: ['back', 'held'], lean: ['lean', 'leaned'] };
+const APART = { hug: 0.285, back: 0.27, lean: 0.4 }, ROLE = { hug: ['hug', 'hugged'], back: ['back', 'held'], lean: ['lean', 'leaned'] };
 function spot(p, lead) { const h = APART[p.k] / 2, sx = Math.sin(p.r), cz = Math.cos(p.r); if (p.k === 'lean') { const q = (lead ? 1 : -1) * p.g * h; return { x: p.x + cz * q, z: p.z - sx * q, r: p.r }; } const q = lead ? -h : h; return { x: p.x + sx * q, z: p.z + cz * q, r: p.k === 'hug' && !lead ? p.r + Math.PI : p.r }; }
 function startPair(k, from) { // from = sent by the other person, who already chose the place
   if (!together() || !APART[k]) return; const lead = !from; let p;
@@ -233,11 +233,18 @@ function choices(key, list) { const el = document.querySelector(`.chips[data-key
 function swatches(key, list, names) { const el = document.querySelector(`.swatches[data-key=${key}]`); el.replaceChildren(...list.map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', names?.[i] || `색 ${i + 1}`); b.title = names?.[i] || ''; b.setAttribute('aria-pressed', String(look[key] === c)); b.onclick = () => change({ [key]: c }); return b; })); }
 const worn = {}; // what the other one of the two wore last, so switching back and forth loses nothing
 function setSex(sex) { if (sex === look.sex) return; worn[look.sex] = Object.fromEntries(Object.keys(OUTFITS.m).map(k => [k, look[k]])); change({ ...(worn[sex] || { ...OUTFITS[sex], ...(photoHair && { hairColor: photoHair }) }) }); me.av.smile(2); }
-function drawPanel() { choices('sex', SEXES); for (const b of document.querySelectorAll('.chips[data-key=sex] button')) b.onclick = () => setSex(SEXES.find(e => e[1] === b.textContent)[0]); choices('glasses', GLASSES); choices('hair', HAIRS.filter(e => HAIRS_OF[look.sex].includes(e[0])).map(([v, t]) => [v, v === 'short' && look.sex === 'f' ? '숏컷' : t])); choices('coat', COATS); choices('bottom', BOTTOMS); document.querySelector('.chips[data-key=bottom]').hidden = look.sex === 'm' && look.bottom === 'pants'; swatches('bottomColor', BOTTOM_COLORS); choices('hat', HATS); swatches('hairColor', photoHair ? [photoHair, ...HAIR_COLORS] : HAIR_COLORS, photoHair ? ['사진에서 고른 색'] : null); swatches('coatColor', COAT_COLORS); swatches('scarf', ['#a63a34', '#f0ebe2', '#2f5d53', '#c98a3a', '#5d6f97', '#d9a0a4', '#23262e']); for (const k of ['bangs', 'lid', 'lash', 'wrap']) $(k).checked = look[k]; $('bangs').parentElement.hidden = look.hair === 'part' || look.hair === 'perm'; swatches('skin', photoSkin ? [photoSkin, ...SKINS] : SKINS, photoSkin ? ['사진에서 고른 색'] : null); for (const i of $('sliders').querySelectorAll('input')) i.value = look.traits[i.dataset.key]; $('no-photo').hidden = !look.photo; $('photo-label').textContent = look.photo ? '다른 사진 고르기' : '얼굴 사진 고르기'; }
+function drawPanel() {
+  const m = look.sex === 'm'; choices('sex', SEXES); for (const b of document.querySelectorAll('.chips[data-key=sex] button')) b.onclick = () => setSex(SEXES.find(e => e[1] === b.textContent)[0]);
+  for (const f of document.querySelectorAll('[data-for]')) f.hidden = f.dataset.for !== look.sex; $('top-title').textContent = m ? '겉옷' : '니트'; $('low-title').textContent = m ? '바지' : '치마';
+  choices('glasses', GLASSES); choices('hair', HAIRS.filter(e => HAIRS_OF[look.sex].includes(e[0]))); choices('coat', COATS); choices('bottom', BOTTOMS); choices('hat', HATS);
+  swatches('hairColor', photoHair ? [photoHair, ...HAIR_COLORS] : HAIR_COLORS, photoHair ? ['사진에서 고른 색'] : null); swatches('skin', photoSkin ? [photoSkin, ...SKINS] : SKINS, photoSkin ? ['사진에서 고른 색'] : null);
+  swatches('coatColor', m ? COAT_COLORS : KNIT_COLORS); swatches('inner', INNER_COLORS); swatches('bottomColor', BOTTOM_COLORS[look.sex]); swatches('scarf', SCARF_COLORS); $('coat-colors').hidden = m && look.coat !== 'coat'; $('wrap').checked = look.wrap;
+  for (const i of $('sliders').querySelectorAll('input')) i.value = look.traits[i.dataset.key]; $('no-photo').hidden = !look.photo; $('photo-label').textContent = look.photo ? '다른 사진 고르기' : '얼굴 사진 고르기';
+}
 function change(patch) { look = cleanLook({ ...look, ...patch }); me.av.setLook(look); store.set('look', JSON.stringify({ ...look, photoHair, photoSkin })); drawPanel(); }
-for (const k of ['bangs', 'lid', 'lash', 'wrap']) $(k).onchange = e => change({ [k]: e.target.checked });
+$('wrap').onchange = e => change({ wrap: e.target.checked });
 const SKINS = ['#fbe0cf', '#f3cdb2', '#edc3a5', '#dca884', '#b87f5c', '#7d5340'];
-$('sliders').replaceChildren(...[['eyeW', '눈 크기'], ['eyeH', '눈 뜬 정도'], ['eyeX', '눈 사이'], ['tilt', '눈꼬리'], ['browT', '눈썹 굵기'], ['browTilt', '눈썹 기울기'], ['noseW', '코 크기'], ['mouthW', '입 크기'], ['lips', '입술 두께'], ['jaw', '턱 폭'], ['faceW', '얼굴 폭']].map(([k, t]) => {
+$('sliders').replaceChildren(...[['eyeW', '눈 크기'], ['eyeH', '눈 뜬 정도'], ['eyeX', '눈 사이'], ['tilt', '눈꼬리'], ['browT', '눈썹 굵기'], ['browTilt', '눈썹 기울기'], ['mouthW', '입 크기'], ['jaw', '턱 폭'], ['faceW', '얼굴 폭']].map(([k, t]) => {
   const l = document.createElement('label'), i = document.createElement('input'); Object.assign(i, { type: 'range', min: -1, max: 1, step: 0.05 }); i.dataset.key = k; l.append(t, i);
   i.oninput = () => me.av.retouch({ ...look, traits: { ...look.traits, [k]: +i.value } }); i.onchange = () => change({ traits: { ...look.traits, [k]: +i.value } }); return l; }));
 $('no-photo').onclick = () => { photoHair = photoSkin = null; const { traits, brow, lip, iris, skin } = DEFAULT_LOOK; change({ photo: false, traits, brow, lip, iris, skin }); note('밝은 곳에서 찍은 정면 사진이 가장 닮아요. 사진은 이 기기 밖으로 나가지 않고, 눈매와 얼굴형을 재는 데만 쓰여요.'); };
@@ -356,7 +363,7 @@ function posed(p) {
   const d = (pair.k === 'hug' ? Math.PI / 2 : 0) - pair.r, c = Math.cos(d), s = Math.sin(d), mx = (me.x + peer.x) / 2, mz = (me.z + peer.z) / 2, x = p.x - mx, z = p.z - mz; return { x: mx + x * c + z * s, z: mz - x * s + z * c, r: p.r + d };
 }
 const spotOf = p => { const at = posed(p), q = seatOf(p); return { x: at.x, y: groundH(p.x, p.z) + (q?.dy || 0), z: at.z + (q?.dz || 0), r: at.r, tilt: q?.tilt || 0 }; }; // seats can move: the swing
-function place(p, dt, now) { const ice = world.onIce(p.x, p.z), at = spotOf(p); p.av.root.position.set(at.x, at.y + (ice ? 0.02 : 0), at.z); p.av.root.rotation.set(at.tilt, at.r, 0); const v = Math.hypot(p.vx, p.vz); p.av.speed = ice && p === me && !(stick.id !== null || keys.size) ? 0 : v; p.foot += v * dt; if (p.foot > 0.52) { p.foot = 0; p.side = -(p.side || 1); world.footprint(p.x + Math.cos(p.r) * 0.085 * p.side, p.z - Math.sin(p.r) * 0.085 * p.side, p.r); const k = world.place.step; if (p === me || gap() < 7) sound.step(ice || (typeof k === 'function' ? k(p.x, p.z) : k)); } p.av.update(dt, now); }
+function place(p, dt, now) { const ice = world.onIce(p.x, p.z), at = spotOf(p); p.av.root.position.set(at.x, at.y + (ice ? 0.02 : 0), at.z); p.av.root.rotation.set(at.tilt, at.r, 0); p.av.drop = seatOf(p)?.dy || 0; const v = Math.hypot(p.vx, p.vz); p.av.speed = ice && p === me && !(stick.id !== null || keys.size) ? 0 : v; p.foot += v * dt; if (p.foot > 0.52) { p.foot = 0; p.side = -(p.side || 1); world.footprint(p.x + Math.cos(p.r) * 0.085 * p.side, p.z - Math.sin(p.r) * 0.085 * p.side, p.r); const k = world.place.step; if (p === me || gap() < 7) sound.step(ice || (typeof k === 'function' ? k(p.x, p.z) : k)); } p.av.update(dt, now); }
 
 const camPos = new THREE.Vector3(0, 2, 12), camAt = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), hm = new THREE.Vector3(); let snap = true, lastShot = '';
 function placeCamera(dt) {
@@ -365,23 +372,23 @@ function placeCamera(dt) {
   if (s < -14) cineOff = false; const wasCine = cine || dawnCine; { const T = dawnOn() ? dawnT() : -1; if (T > 0 && (keys.size || stick.id !== null)) dawnStill = true; dawnCine = entered && !dress && !shooting && !dawnStill && T > 0.2 && T < RISE; } cine = entered && !dress && !shooting && !cineOff && !keys.size && stick.id === null && s > -11 && s < 44; if ((keys.size || stick.id !== null) && s > -11 && s < 44 && entered) cineOff = true;
   if (scoping && (cine || dress)) scope(false); if (scoping) { const Q = scoping, L = world.place.lookout, c = Math.cos(Q.pitch); A.set(L.x, L.y, L.z); B.set(L.x + Math.sin(Q.yaw) * c * 10, L.y + Math.sin(Q.pitch) * 10, L.z + Math.cos(Q.yaw) * c * 10); camPos.copy(A); snap ? camAt.copy(B) : camAt.lerp(B, 1 - Math.exp(-dt * 14)); snap = false; camera.position.copy(camPos); camera.lookAt(camAt); camera.setViewOffset(W, H, 0, H * 0.06, W, H); lastShot = 'scope'; return; }
   const shot = dress ? 'dress' : shooting ? 'selfie' : cine ? (s < 31 ? 'sky' : 'faces') : dawnCine ? (dawnT() < 57 ? 'dawn' : 'lit') : 'walk'; if (shot !== lastShot && (shot === 'faces' || lastShot === 'faces' || shot === 'lit' || lastShot === 'lit' || shot === 'selfie' || lastShot === 'selfie')) snap = true; lastShot = shot;
-  if (dress) { const phone = W <= 760; const d = phone ? 2.95 : 3.2; A.set(me.x, g + 1.18, me.z + d); B.set(me.x, g + 0.88, me.z); if (phone) oy = H * 0.27; else ox = Math.min(410, W) / 2; k = 7; }
-  else if (shooting) { const both = close ? gap() : 0, seated = me.seat >= 0, d = seated ? 1.7 + both * (narrow ? 1.1 : 0.4) : 1.9 + both * (narrow ? 1.7 : 0.6); A.set(mx, g + (seated ? 1.7 : 1.12), mz + (seated ? -d : d)); B.set(mx, g + (seated ? 0.92 : 1.16), mz); k = 12; }
+  if (dress) { const phone = W <= 760; const d = phone ? 2.95 : 3.2; A.set(me.x, g + 1.2, me.z + d); B.set(me.x, g + 0.94, me.z); if (phone) oy = H * 0.27; else ox = Math.min(410, W) / 2; k = 7; }
+  else if (shooting) { const both = close ? gap() : 0, seated = me.seat >= 0, d = seated ? 1.7 + both * (narrow ? 1.1 : 0.4) : 1.9 + both * (narrow ? 1.7 : 0.6); A.set(mx, g + (seated ? 1.6 : 1.36), mz + (seated ? -d : d)); B.set(mx, g + (seated ? 0.98 : 1.28), mz); k = 12; }
   else if (cine && s < 31) { const a = Math.sin(s * 0.11) * 0.16; A.set(mx + Math.sin(a) * 4.6, g + (world.place.inside ? 1.5 : 0.95), mz + Math.cos(a) * (narrow ? 5.4 : 4.8)); B.set(mx, g + (world.place.inside ? 3 : narrow ? 5.6 : 4.4), mz - 8); k = 1.8; }
-  else if (cine) { const a = 0.35 * Math.sin((s - 31) * 0.22); const far = 2.5 + (close ? gap() : 0) * (narrow ? 1.7 : 0.6); A.set(mx + Math.sin(a) * far, g + 1.1, mz - far); B.set(mx, g + 1.25, mz); k = 2.4; }
+  else if (cine) { const a = 0.35 * Math.sin((s - 31) * 0.22); const far = 2.5 + (close ? gap() : 0) * (narrow ? 1.7 : 0.6); A.set(mx + Math.sin(a) * far, g + 1.34, mz - far); B.set(mx, g + 1.34, mz); k = 2.4; }
   else if (dawnCine) { // from behind with the sun rising between the two, then their faces in the first light
     const T = dawnT(), sx = Math.sin(SUN_R), sz = Math.cos(SUN_R), seated = me.seat >= 0; k = 1.6;
     if (T < 57) { const back = (narrow ? 5.4 : 4.7) - T * 0.016, up = seated ? 1.62 : 1.86, drift = 0.05 * Math.cos(T * 0.055); A.set(mx - sx * back + drift, g + up, mz - sz * back); B.set(mx + sx * 8, g + up + (narrow ? 0.35 : 0.1), mz + sz * 8); }
-    else { const far = 2.3 + (close ? gap() : 0) * (narrow ? 1.7 : 0.7), a = SUN_R + 0.28 - (T - 57) * 0.03; A.set(mx + Math.sin(a) * far, g + (seated ? 0.95 : 1.2), mz + Math.cos(a) * far); B.set(mx, g + (seated ? 0.95 : 1.12), mz); } }
+    else { const far = 2.3 + (close ? gap() : 0) * (narrow ? 1.7 : 0.7), a = SUN_R + 0.28 - (T - 57) * 0.03; A.set(mx + Math.sin(a) * far, g + (seated ? 1.02 : 1.36), mz + Math.cos(a) * far); B.set(mx, g + (seated ? 0.98 : 1.28), mz); } }
   else { if (wasCine) { cam.yaw = dawnP > 0.3 ? -SUN_AZ : 0; cam.pitch = 0.1; }
-    if (camAim) { camAim.t += dt; const q = 1 - Math.exp(-dt * 3.2); cam.yaw = turn(cam.yaw, camAim.yaw, q); cam.pitch += (camAim.pitch - cam.pitch) * q; cam.dist += (camAim.dist - cam.dist) * q; if (camAim.t > 1.8) camAim = null; } const w = close && gap() < 3 ? 0.35 : 0, tx = me.x + (mx - me.x) * w * 2, tz = me.z + (mz - me.z) * w * 2, cp = Math.cos(cam.pitch); B.set(tx, g + (me.seat >= 0 ? 1.05 : 1.25), tz); A.set(tx + Math.sin(cam.yaw) * cp * cam.dist, B.y + Math.sin(cam.pitch) * cam.dist, tz + Math.cos(cam.yaw) * cp * cam.dist); k = 13; }
+    if (camAim) { camAim.t += dt; const q = 1 - Math.exp(-dt * 3.2); cam.yaw = turn(cam.yaw, camAim.yaw, q); cam.pitch += (camAim.pitch - cam.pitch) * q; cam.dist += (camAim.dist - cam.dist) * q; if (camAim.t > 1.8) camAim = null; } const w = close && gap() < 3 ? 0.35 : 0, tx = me.x + (mx - me.x) * w * 2, tz = me.z + (mz - me.z) * w * 2, cp = Math.cos(cam.pitch); B.set(tx, g + (me.seat >= 0 ? 1.05 : 1.3), tz); A.set(tx + Math.sin(cam.yaw) * cp * cam.dist, B.y + Math.sin(cam.pitch) * cam.dist, tz + Math.cos(cam.yaw) * cp * cam.dist); k = 13; }
   body.classList.toggle('cine', cine && s > -10.5 && s < 31); body.classList.toggle('hush', cine && s > -10.5 && s < 10); body.classList.toggle('dawning', dawnCine); body.classList.toggle('paired', !!pair && (cine || dawnCine)); if (!dress && !shooting && !(cine && s < 31)) oy = H * 0.06;
   world.place.cam?.(A); const floor = groundH(A.x, A.z) + 0.28; if (A.y < floor) A.y = floor; if (snap) { camPos.copy(A); camAt.copy(B); snap = false; } const e = 1 - Math.exp(-dt * k); camPos.lerp(A, e); camAt.lerp(B, e); camera.position.copy(camPos); camera.lookAt(camAt);
   if (ox || oy) camera.setViewOffset(W, H, ox, oy, W, H); else if (camera.view?.enabled) camera.clearViewOffset();
 }
 let lastTag = null;
 function drawTag(t, p, dt) { const show = p && entered; if (t.el.hidden === !!show) t.el.hidden = !show; if (!show) return; if (t.until && performance.now() > t.until) { t.until = 0; t.say.textContent = ''; }
-  hm.set(p.x, p.av.root.position.y + p.av.size.S * 1.65 + 0.14 + (p.av.lift || 0) - (p.av.sitK || 0) * 0.05, p.z).project(camera); const w = t.el.offsetWidth, h = t.el.offsetHeight; let x = (hm.x * 0.5 + 0.5) * W, y = (-hm.y * 0.5 + 0.5) * H; const out = hm.z > 1; if (out) { x = W - x; y = H * 0.6; }
+  hm.set(p.x, p.av.root.position.y + p.av.size.top + 0.12 + p.av.body.position.y, p.z).project(camera); const w = t.el.offsetWidth, h = t.el.offsetHeight; let x = (hm.x * 0.5 + 0.5) * W, y = (-hm.y * 0.5 + 0.5) * H; const out = hm.z > 1; if (out) { x = W - x; y = H * 0.6; }
   if (out && p === me) { t.el.style.opacity = 0; lastTag = null; return; } t.el.style.opacity = 1; x = clamp(x, w / 2 + 8, W - w / 2 - 8); y = clamp(y, h + 130, H - 175);
   if (p === peer) { const q = lastTag; if (q && Math.abs(q.x - x) < (q.w + w) / 2 + 6 && Math.abs(q.y - y) < Math.max(q.h, h)) y = q.y - q.h - 4; } else lastTag = { x, y, w, h }; t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; }
 
@@ -416,13 +423,13 @@ function frame(t) {
   const lit = dawnCine && dawnT() >= 57, looking = shooting || body.classList.contains('dressing') || (cine && since() >= 31) || lit, s = since(), sky = entered && s > -11 && s < 31 && cine;
   // watching the sunrise, with one glance at each other on the way
   const T = dawnCine ? dawnT() : 0, sunny = (dawnCine && !(T > 33 && T < 38)) || (dawnP > 0.3 && dawnOn() && pair && pair.k !== 'hug'), atSun = p => { const v = sunDir(dawnP, new THREE.Vector3()); return new THREE.Vector3(p.x + v.x * 6, groundH(p.x, p.z) + 1.35 + Math.max(0, v.y) * 6, p.z + v.z * 6); };
-  me.av.lookAt = looking ? camPos.clone() : sky ? new THREE.Vector3(me.x, groundH(me.x, me.z) + 5.2, me.z - 7) : gaze ? up(me) : sunny ? atSun(me) : near && gap() < 7 ? new THREE.Vector3(peer.x, groundH(peer.x, peer.z) + 1.2, peer.z) : null;
-  if (peer) peer.av.lookAt = shooting || (cine && s >= 31) || lit ? camPos.clone() : sky ? new THREE.Vector3(peer.x, groundH(me.x, me.z) + 5.2, peer.z - 7) : gaze ? up(peer) : sunny ? atSun(peer) : gap() < 7 ? new THREE.Vector3(me.x, groundH(me.x, me.z) + 1.2, me.z) : null;
+  me.av.lookAt = looking ? camPos.clone() : sky ? new THREE.Vector3(me.x, groundH(me.x, me.z) + 5.2, me.z - 7) : gaze ? up(me) : sunny ? atSun(me) : near && gap() < 7 ? new THREE.Vector3(peer.x, peer.av.eyeY(), peer.z) : null;
+  if (peer) peer.av.lookAt = shooting || (cine && s >= 31) || lit ? camPos.clone() : sky ? new THREE.Vector3(peer.x, groundH(me.x, me.z) + 5.2, peer.z - 7) : gaze ? up(peer) : sunny ? atSun(peer) : gap() < 7 ? new THREE.Vector3(me.x, me.av.eyeY(), me.z) : null;
   const sideOf = (p, q) => { const a = posed(p), b = posed(q); return (b.x - a.x) * Math.cos(a.r) - (b.z - a.z) * Math.sin(a.r) > 0 ? 1 : -1; };
-  if ((holding || pair?.k === 'lean') && near && gap() < 1.05) { const a = spotOf(me), b = spotOf(peer), sat = me.seat >= 0, m = new THREE.Vector3((a.x + b.x) / 2 + (sat ? Math.sin(a.r) * 0.17 : 0), a.y + (sat ? 0.52 : 0.63), (a.z + b.z) / 2 + (sat ? Math.cos(a.r) * 0.17 : 0)); me.av.handAt = { side: sideOf(me, peer), p: m }; peer.av.handAt = { side: sideOf(peer, me), p: m }; } else { me.av.handAt = null; if (peer) peer.av.handAt = null; }
+  if ((holding || pair?.k === 'lean') && near && gap() < 1.05) { const a = spotOf(me), b = spotOf(peer), sat = me.seat >= 0, m = new THREE.Vector3((a.x + b.x) / 2 + (sat ? Math.sin(a.r) * 0.17 : 0), a.y + (sat ? 0.56 : 0.79), (a.z + b.z) / 2 + (sat ? Math.cos(a.r) * 0.17 : 0)); me.av.handAt = { side: sideOf(me, peer), p: m }; peer.av.handAt = { side: sideOf(peer, me), p: m }; } else { me.av.handAt = null; if (peer) peer.av.handAt = null; }
   me.av.seated = me.seat >= 0; me.av.pose = pair ? ROLE[pair.k][pair.lead ? 0 : 1] : ''; if (peer) { peer.av.pose = pair ? ROLE[pair.k][pair.lead ? 1 : 0] : ''; me.av.partner = sideOf(me, peer); peer.av.partner = sideOf(peer, me); }
   place(me, dt, now); if (near || (peer?.gone && peer.place === me.place)) place(peer, dt, now + (pair ? 0 : 0.7));
-  for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; if (f.t < 0) continue; if (f.t > 2.2) { scene.remove(f.s); f.s.material.dispose(); floats.splice(i, 1); continue; } f.s.visible = true; const a = f.a + f.t; f.s.position.set(f.p.x + Math.cos(a) * f.r, groundH(f.p.x, f.p.z) + 1.35 + f.t * 0.42, f.p.z + Math.sin(a) * f.r); f.s.scale.setScalar(f.z * Math.min(1, f.t * 5)); f.s.material.opacity = Math.min(1, (2.2 - f.t) * 1.6); }
+  for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; if (f.t < 0) continue; if (f.t > 2.2) { scene.remove(f.s); f.s.material.dispose(); floats.splice(i, 1); continue; } f.s.visible = true; const a = f.a + f.t; f.s.position.set(f.p.x + Math.cos(a) * f.r, groundH(f.p.x, f.p.z) + 1.45 + f.t * 0.42, f.p.z + Math.sin(a) * f.r); f.s.scale.setScalar(f.z * Math.min(1, f.t * 5)); f.s.material.opacity = Math.min(1, (2.2 - f.t) * 1.6); }
   placeCamera(dt); world.update(dt, now, base + s * 1000, me, camera, pixelH()); marks(now, dt); sparkle(dt, now);
   if (entered) { if (now - checked > 0.12) { checked = now; nearButtons(); } sendState(); const disc = world.place.inside && (s < -10.5 || s > 150) ? [null, 'calm', 'waltz', 'slow'][world.value('home.music', 1)] : undefined; sound.playMusic(disc !== undefined ? disc : dawnP > 0.12 && dawnOn() ? 'dawn' : s < -10.5 ? 'calm' : s > 21 ? 'auld' : null); sound.ambient(me.place, world.fireNear(me.x, me.z), dt); }
   drawTag(tags.me, me, dt); drawTag(tags.peer, peer?.place === me.place ? peer : null, dt);
@@ -430,7 +437,7 @@ function frame(t) {
 }
 
 // ---------- start
-drawPanel(); me.r = 0; if (!room) noKey();
+drawPanel(); me.r = 0; if (!room) noKey(); me.av.ready.then(() => preload(OUTFITS[look.sex === 'm' ? 'f' : 'm'])).catch(() => {}); // the other one of the two will be needed soon
 document.fonts?.load?.('700 90px "Hahmlet"', '2027새해복많이받아').catch(() => {});
 setInterval(() => { tickClock(); if (document.visibilityState !== 'visible') sendState(); }, 1000);
 requestAnimationFrame(frame); setTimeout(warm, 300);
